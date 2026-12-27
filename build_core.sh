@@ -119,6 +119,13 @@ for tool in cmake ninja autoreconf; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool not found (see the top of this script)"
 done
 
+# fail_if_code <folder> <part of a symbol> <what it is>: no library may hold that code.
+fail_if_code() {
+    local found
+    found="$(find "$1" -name '*.a' -exec sh -c 'nm "$1" 2>/dev/null | grep "$2" >/dev/null' sh {} "$2" \; -print)"
+    [[ -z "$found" ]] || fail "these libraries hold code of $3:"$'\n'"$found"
+}
+
 # Joins the dependencies and the core into one folder, and checks it.
 make_package() {
     local prefix="$1" core="$2" package="$3" found
@@ -134,11 +141,13 @@ make_package() {
     "$PROJECT_DIR/tools/collect_licenses.sh" check "$package"
     # It has Apple's names, but for the Mac's.
     "$PROJECT_DIR/tools/check_platform.sh" "${SDK/macosx/macos}" "$MIN_OS" "$package"
-    found="$(grep -rIlE '/Applications/|/Users/' "$package" || true)"
+    # In the libraries too: a path in an error message names the user who built them.
+    found="$(LC_ALL=C grep -rlaF -e /Applications/ -e /Users/ -e "$PROJECT_DIR/" -e "$BUILD_ROOT/" "$package" || true)"
     [[ -z "$found" ]] || fail "these files name folders of this Mac:"$'\n'"$found"
     # igl/ply.h has terms of its own: "do not sell the software".
-    found="$(find "$package" -name '*.a' -exec sh -c 'nm "$1" 2>/dev/null | grep 3igl3ply >/dev/null' sh {} \; -print)"
-    [[ -z "$found" ]] || fail "these libraries hold code of igl::ply:"$'\n'"$found"
+    fail_if_code "$package" 3igl3ply "igl::ply"
+    # Its source, https://www.lemoda.net/c/write-png/, says "All rights reserved".
+    fail_if_code "$package" write_rgb_or_gray_to_file "PrusaSlicer's PNG writer"
 }
 
 for slice in $SLICES; do
