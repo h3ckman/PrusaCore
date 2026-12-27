@@ -1,4 +1,15 @@
-zstd: the notice of libdivsufsort-lite, in lib/dictBuilder/divsufsort.c and divsufsort.h of 1.5.6
+zstd: the notices of single files of 1.5.6
+
+--------------------------------------------------------------------------------
+Under the BSD license in zstd/LICENSE:
+
+Copyright (c) 2016 Tino Reichardt. All rights reserved.
+  lib/common/threading.c and threading.h
+Copyright (c) Yann Collet - Meta Platforms, Inc
+  lib/common/xxhash.c and xxhash.h
+
+--------------------------------------------------------------------------------
+lib/dictBuilder/divsufsort.c and divsufsort.h
 
 divsufsort.c for libdivsufsort-lite
 Copyright (c) 2003-2008 Yuta Mori All Rights Reserved.

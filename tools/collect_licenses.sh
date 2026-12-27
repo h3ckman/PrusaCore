@@ -19,7 +19,7 @@ dependency_licenses() {
 Blosc LICENSE.txt LICENSES/BITSHUFFLE.txt LICENSES/FASTLZ.txt LICENSES/LZ4.txt LICENSES/SNAPPY.txt LICENSES/STDINT.txt LICENSES/ZLIB-NG.txt LICENSES/ZLIB.txt
 Boost LICENSE_1_0.txt
 CGAL LICENSE.md Installation/LICENSE Installation/LICENSE.GPL Installation/LICENSE.LGPL Installation/LICENSE.BSL Installation/LICENSE.RFL
-Cereal LICENSE include/cereal/external/LICENSE include/cereal/external/rapidjson/LICENSE include/cereal/external/rapidxml/license.txt
+Cereal LICENSE include/cereal/external/LICENSE include/cereal/external/rapidjson/LICENSE include/cereal/external/rapidjson/msinttypes/LICENSE include/cereal/external/rapidxml/license.txt
 Eigen COPYING.README COPYING.MPL2 COPYING.BSD COPYING.LGPL COPYING.GPL COPYING.APACHE COPYING.MINPACK
 GMP COPYING COPYING.LESSERv3 COPYINGv2 COPYINGv3 AUTHORS
 JPEG LICENSE.md README.ijg
@@ -38,7 +38,6 @@ fmt LICENSE
 heatshrink LICENSE
 json LICENSE.MIT LICENSES/Apache-2.0.txt LICENSES/BSD-3-Clause.txt
 libdeflate COPYING
-libdwarf COPYING AUTHORS src/lib/libdwarf/COPYING src/lib/libdwarf/LIBDWARFCOPYRIGHT src/lib/libdwarf/LGPL.txt
 magic_enum LICENSE
 prusa_fdm_mixer LICENSE
 ryml LICENSE.txt ext/c4core/LICENSE.txt ext/c4core/LICENSE-BOOST.txt ext/c4core/src/c4/ext/debugbreak/COPYING ext/c4core/src/c4/ext/fast_float/LICENSE-APACHE ext/c4core/src/c4/ext/fast_float/LICENSE-BOOST ext/c4core/src/c4/ext/fast_float/LICENSE-MIT
@@ -52,19 +51,22 @@ core_licenses="PrusaSlicer/LICENSE PrusaSlicer/AUTHORS.md agg/copying miniz/LICE
 admesh.txt
 ankerl.txt
 boost-parts.txt
+cereal-parts.txt
 cgal-polyhedral-envelope.txt
 clipper.txt
 eigen-parts.txt
 fast_float.txt
+fmt-parts.txt
 glu-libtess.txt
 int128.txt
 json-parts.txt
 libbgcode-meatpack.txt
-libdwarf-bsd.txt
 libigl.txt
 libjpeg-turbo-neon.txt
-libjpeg-turbo-ppm.txt
-nlopt-mersenne-twister.txt
+libjpeg-turbo-parts.txt
+miniz-parts.txt
+nanosvg-parts.txt
+nlopt-parts.txt
 openvdb-half.txt
 prusaslicer-arc-welder.txt
 prusaslicer-bambu-studio.txt
@@ -82,10 +84,11 @@ prusaslicer-ray-triangle.txt
 prusaslicer-smallvcm.txt
 prusaslicer-web-pages.txt
 qoi.txt
+ryml-parts.txt
 semver.txt
 stb_dxt.txt
 stb_image.txt
-zstd-divsufsort.txt"
+zstd-parts.txt"
 
 bad=0
 missing() { echo "error: no license: $1" >&2; bad=1; }

@@ -1,0 +1,53 @@
+libjpeg-turbo: the holders and notices of single files of 3.0.1
+
+This software is based in part on the work of the Independent JPEG Group.
+
+--------------------------------------------------------------------------------
+Its files name these holders, under the licenses in JPEG/README.ijg and JPEG/LICENSE.md:
+
+Copyright (C) 2009-2023 D. R. Commander
+Copyright (C) 2015, 2020 Google, Inc.
+Copyright (C) 2019-2020 Arm Limited
+Copyright (C) 2015-2016, 2018 Matthieu Darbois
+Copyright (C) 2011-2016 Siarhei Siamashka
+Copyright (C) 2015 Intel Corporation
+Copyright (C) 2013-2014 Linaro Limited
+Copyright (C) 2013-2014 MIPS Technologies, Inc.
+Copyright (C) 2009, 2012 Pierre Ossman for Cendio AB
+Copyright (C) 2009-2011 Nokia Corporation and/or its subsidiary(-ies)
+Copyright (C) 1999-2006 MIYASAKA Masaru
+Copyright (C) 1999 Ken Murchison
+Copyright (C) 1991-2020 Thomas G. Lane, Guido Vollbeding
+Copyright (C) 1997-1998 Todd Newman
+Copyright (C) 2016-2018 Loongson Technology Corporation Limited, BeiJing
+Copyright (C) 2018 Matthias Räncker
+Copyright (C) 2021 Alex Richardson
+Copyright (C) 2022 Felix Hanau
+
+--------------------------------------------------------------------------------
+rdppm.c, which reads PPM pictures
+
+Portions of this code are based on the PBMPLUS library, which is:
+
+Copyright (C) 1988 by Jef Poskanzer.
+
+Permission to use, copy, modify, and distribute this software and its
+documentation for any purpose and without fee is hereby granted, provided
+that the above copyright notice appear in all copies and that both that
+copyright notice and this permission notice appear in supporting
+documentation.  This software is provided "as is" without express or
+implied warranty.
+
+--------------------------------------------------------------------------------
+rdgif.c, which reads GIF pictures
+
+This code is loosely based on giftoppm from the PBMPLUS distribution
+of Feb. 1991.  That file contains the following copyright notice:
+
+Copyright 1990, David Koblas.
+  Permission to use, copy, modify, and distribute this software
+  and its documentation for any purpose and without fee is hereby
+  granted, provided that the above copyright notice appear in all
+  copies and that both that copyright notice and this permission
+  notice appear in supporting documentation.  This software is
+  provided "as is" without express or implied warranty.

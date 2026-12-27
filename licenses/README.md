@@ -15,8 +15,13 @@ place in the source. The dependencies' come from their own sources, by the list 
 [`tools/collect_licenses.sh`](../tools/collect_licenses.sh). That script fails when a text is
 missing, and [`build_core.sh`](../build_core.sh) runs it on every package.
 
-**When PrusaSlicer's version moves:** search the core's libraries again for "copyright", "credits",
-"adapted", "ported", "copied", "taken", "borrowed" and "derived from", and compare the bundled
-libraries' notices with these. Search inside the dependencies too, in every file that is compiled:
-`ninja -t deps` in the build folders lists those. A notice that stands only in such a file, or a
-copyright holder that no text in the package's `share/licenses/` names, needs a file here.
+**When PrusaSlicer's version moves, or a dependency's:** build a slice, then run
+
+    python3 tools/check_holders.py <build root>/arm64
+
+It reads every file that the compilers read, and names each copyright holder and each kind of terms
+that no text in the package has. Either add the notice here, or a line with the reason to
+[`tools/holders.txt`](../tools/holders.txt). It needs the build folder, so it doesn't run on GitHub.
+
+It can't see everything. Search the core's libraries for "credits", "adapted", "ported", "copied",
+"taken", "borrowed" and "derived from" too, and compare the bundled libraries' notices with these.

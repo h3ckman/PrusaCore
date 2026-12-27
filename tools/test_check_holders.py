@@ -26,6 +26,7 @@ class Notices(unittest.TestCase):
             "// Copyright © 2018 Björn Hoehrmann": "bjorn hoehrmann",
             "/*\n * Copyright (c) 1994\n * Hewlett-Packard Company\n */": "hewlett packard company",
             '#define TEXT "Copyright (C) 1999 Ken Murchison\\n" \\': "ken murchison",
+            "* Copyright (C) 2009-2011 Nokia Corporation and/or its subsidiary(-ies).": "nokia corporation",
             "// original source Copyright Björn Fahller 2015, Boost Software License": "bjorn fahller",
         }.items():
             self.assertEqual([name for name, _ in named(text)], [holder], text)
@@ -42,6 +43,13 @@ class Notices(unittest.TestCase):
     def test_a_notice_goes_with_the_terms_below_it(self):
         text = f"// Copyright 2001 Ann Early\n// {BOOST}\n// Based on code with this notice:\n// Copyright 1999 Bob Late\n// {MIT}\n"
         self.assertEqual(named(text), [("ann early", "Boost"), ("bob late", "MIT")])
+
+    def test_code_is_no_term(self):
+        self.assertEqual(check_holders.notices("class View : public Domain::Config { int cc0 = 1; };")[1], {})
+
+    def test_the_advertising_clause_is_a_term_of_its_own(self):
+        text = "Redistribution and use in source and binary forms\n3. All advertising materials mentioning features"
+        self.assertEqual(set(check_holders.notices(text)[1]), {"BSD", "advertising"})
 
     def test_terms_that_run_over_a_line_are_found(self):
         self.assertIn("Apple", check_holders.notices("/*\n * as defined in the Apple Public\n * Source License Version 2.0\n */")[1])

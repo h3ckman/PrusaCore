@@ -1,0 +1,41 @@
+# What tools/check_holders.py finds in the source and no license text in the package has to hold.
+# library | what it finds | file | why that's fine
+
+Blosc | blosc developers (BSD) | */blosc/* | The same team under the same license as in Blosc/LICENSE.txt, which spells the name differently.
+Boost | ulf adams (Apache) | * | Apache or Boost at our choice. The Boost license asks for nothing with a compiled library.
+Boost | junekey jeon (Apache) | */dragonbox/* | Apache or Boost at our choice, as above.
+Boost | stephan diederich (MIT) | */boykov_kolmogorov_max_flow.hpp | MIT or Boost at our choice, as above.
+Boost | terms: Apache | * | The files of Ulf Adams and Junekey Jeon: Apache or Boost at our choice.
+Boost | terms: Creative Commons | */dlmalloc* | Doug Lea's allocator, given to the public domain. It asks for nothing.
+Boost | terms: Creative Commons | */boost/process/v2/ext/detail/proc_info.hpp | Three structures of Windows under CC BY 4.0, only compiled there. The header names their source.
+Eigen | terms: public domain | */Eigenvalues/* | From JAMA, which is in the public domain.
+GMP | terms: BSD | */invalid.c | The name of the operating system, in a comment.
+JPEG | agner fog (no terms) | */jc*huff.c | The copyright of a book. The code uses a technique that it describes, and no text of it.
+JPEG | terms: public domain | */md5/md5.c | Only in JPEG's test programs, and in the public domain.
+MPFR | terms: BSD | */sinu.c | A comment about a function of FreeBSD, whose code isn't here.
+NLopt | regents of the university of california (BSD) | */nlopt-getopt.h | Only in NLopt's test program, which isn't in the package.
+NLopt | terms: advertising | */nlopt-getopt.h | As above. The university also took this clause back in 1999: https://www.gnu.org/licenses/bsd.html
+expected | terms: public domain | */tl/expected.hpp | Part of CC0's own words. The license is in expected/COPYING.
+fast_float | from: https://github.com/google/wuffs/ | */fast_float.h | A method by Nigel Tao. fast_float's authors give their code under their own license.
+fmt | google inc (BSD) | */test/gtest/* | Only in fmt's test programs, which aren't in the package.
+fmt | terms: BSD | */test/gtest/* | As above.
+fmt | terms: public domain | */fmt/* | Christopher Wellons' reader of UTF-8, which is in the public domain.
+fmt | terms: public domain | */test/* | Only in fmt's test programs.
+libdeflate | terms: public domain | */deflate_compress.c | A method of Igor Pavlov's 7-Zip, which is in the public domain.
+libigl | * | */igl/ply.h | The compiler reads this file, and none of its code gets into a library: tools/check_contents.sh.
+miniz | terms: public domain | */miniz.[ch] | An older dedication by miniz's author. miniz/LICENSE has the terms in force.
+spdlog | spdlog contributors (MIT) | * | The same project under the same license as in spdlog/LICENSE, which names Gabi Melman.
+
+# PrusaSlicer's own files
+PrusaSlicer | alec jacobson (no terms) | */AABBTreeIndirect.hpp | Named in libigl.txt, with this file.
+PrusaSlicer | from: http://cpansearch.perl.org/src/KRYDE/* | */FillPlanePath.cpp | Named in prusaslicer-math-planepath.txt.
+PrusaSlicer | from: https://github.com/SRombauts/shared_ptr/* | */clonable_ptr.hpp | Named in prusaslicer-clonable-ptr.txt.
+PrusaSlicer | from: https://github.com/Ultimaker/CuraEngine/* | */FillAdaptive.hpp | Named in prusaslicer-curaengine.txt.
+PrusaSlicer | from: https://github.com/juj/MathGeoLib/* | */FillAdaptive.cpp | Named in prusaslicer-mathgeolib.txt.
+PrusaSlicer | from: https://playfulprogramming.blogspot.com/* | */MutablePriorityQueue.hpp | Named in prusaslicer-boost-licensed.txt.
+PrusaSlicer | from: https://stackoverflow.com/questions/2855741/* | */JsonUtils.cpp | The fourth entry of prusaslicer-web-pages.txt.
+PrusaSlicer | from: https://github.com/coreutils/coreutils/* | */utils.cpp | Two sizes of a buffer, which nobody can hold a copyright of.
+PrusaSlicer | from: https://github.com/llvm | */utils.cpp | Only compiled for Windows.
+PrusaSlicer | from: https://math.stackexchange.com/questions/73237/* | */SupportTreeUtils.hpp | A formula: the points of a circle in space.
+PrusaSlicer | from: https://stackoverflow.com/questions/27459080/* | */SupportTreeUtils.hpp | A formula: where two lines meet.
+PrusaSlicer | from: https://www.lysator.liu.se/c/* | */PlaceholderParser.cpp | "Inspired by" the published grammar of C, written anew for another parser.
