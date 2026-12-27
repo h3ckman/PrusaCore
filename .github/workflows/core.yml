@@ -56,23 +56,15 @@ jobs:
           - { platform: ios, slice: simulator, runner: "${{ vars.MACOS_RUNNER || 'macos-26' }}" }
           - { platform: macos, slice: arm64, runner: "${{ vars.MACOS_RUNNER || 'macos-26' }}" }
     env:
-      XCODE_VERSION: ${{ vars.XCODE_VERSION }}   # e.g. "27.1"; empty = the image default
+      XCODE_VERSION: ${{ vars.XCODE_VERSION }}   # e.g. "26.6"; empty = the image default
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check the tag names this version
+      - name: Check the tag, its version and its branch
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/^set(SLIC3R_VERSION "\(.*\)")/\1/p' version.inc)
-          case "${GITHUB_REF_NAME}" in
-            core-v"$version"-r[0-9]*) ;;
-            *) echo "::error::Tag ${GITHUB_REF_NAME} doesn't match PrusaSlicer $version (core-v$version-r<n>)"; exit 1 ;;
-          esac
-          # PrusaSlicer's own tag for it, which this commit has to build on.
-          status=$(gh api "repos/prusa3d/PrusaSlicer/compare/version_$version...$GITHUB_SHA" --jq .status)
-          [[ "$status" == ahead ]] || { echo "::error::This commit doesn't build on PrusaSlicer's version_$version (GitHub says: $status)"; exit 1; }
+        run: tools/check_release_tag.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
 
       - name: Install build tools
         run: |
@@ -80,14 +72,18 @@ jobs:
           xcodebuild -version
           brew install ninja autoconf automake libtool
 
-      - name: Test the license check
-        run: tools/test_collect_licenses.sh
+      - name: Test the checks and the converted profiles
+        run: |
+          for test in collect_licenses check_platform check_paths check_release_tag; do
+            echo "::group::$test"; "tools/test_$test.sh"; echo "::endgroup::"
+          done
+          python3 tools/creality/test_convert.py
 
       - name: Key the dependency cache
         id: deps
         run: |
           xcode=$(xcodebuild -version | tr '\n' ' ' | shasum | cut -c1-12)
-          echo "key=core-deps-${{ matrix.platform }}-${{ matrix.slice }}-${ImageOS}-xcode${xcode}-${{ hashFiles('deps/**', 'cmake/modules/AddCMakeProject.cmake', 'build_core.sh', 'tools/collect_licenses.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=core-deps-${{ matrix.platform }}-${{ matrix.slice }}-${ImageOS}-xcode${xcode}-${{ hashFiles('deps/**', 'cmake/modules/AddCMakeProject.cmake', 'cmake/shorten-paths.cmake', 'build_core.sh', 'tools/collect_licenses.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the dependencies
         id: restore
@@ -108,20 +104,25 @@ jobs:
           path: ${{ runner.temp }}/core/${{ matrix.slice }}/deps/destdir/usr/local
           key: ${{ steps.deps.outputs.key }}
 
-      # Checks the package too: its licenses, the platform of every library, and paths.
+      # Checks the package too: its licenses, the platform and processor of every library, and paths.
       - name: Build the slicing core and pack
         run: ./build_core.sh -P ${{ matrix.platform }} -p ${{ matrix.slice }} -s -a -o "$RUNNER_TEMP/core"
 
       # What counts is the archive that people download, not the folder it was made from.
-      - name: Check the licenses in the archive
+      - name: Unpack the archive and check its licenses
         run: |
           mkdir "$RUNNER_TEMP/unpacked"
-          tar -C "$RUNNER_TEMP/unpacked" -xJf "$RUNNER_TEMP"/core/PrusaCore-*.tar.xz ./share/licenses
+          tar -C "$RUNNER_TEMP/unpacked" -xJf "$RUNNER_TEMP"/core/PrusaCore-*.tar.xz
           tools/collect_licenses.sh check "$RUNNER_TEMP/unpacked"
           for d in Boost CGAL Eigen GMP MPFR OpenVDB PrusaSlicer Qhull TBB; do
             [[ -d "$RUNNER_TEMP/unpacked/share/licenses/$d" ]] || { echo "::error::No license for $d in the archive"; exit 1; }
           done
           echo "Dependencies: ${{ steps.restore.outputs.cache-hit == 'true' && 'restored from the cache' || 'built' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      # Builds a program against it, slices a cube, and checks that it takes no library from outside.
+      - name: Use the archive the way a project does
+        if: matrix.platform == 'macos'
+        run: tools/test_package.sh "$RUNNER_TEMP/unpacked"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -135,7 +136,8 @@ jobs:
   release:
     name: Publish the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    # Only a pushed tag publishes. A run by hand on a tag has the same ref, but another event.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
