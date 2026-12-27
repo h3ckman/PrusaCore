@@ -48,7 +48,11 @@ fresh
 mkdir -p "$work/deps/dep_Surprise-prefix/src/dep_Surprise"
 expect "stops at a dependency it has no license for" 1 "Surprise" collect "$work/deps" "$work/package"
 
-for gone in OpenVDB/LICENSE openvdb-half.txt qoi.txt prusaslicer-marlin.txt prusaslicer-web-pages.txt PrusaSlicer/AUTHORS.md; do
+external=Cereal/include/cereal/external
+for gone in OpenVDB/LICENSE openvdb-half.txt qoi.txt prusaslicer-marlin.txt prusaslicer-web-pages.txt PrusaSlicer/AUTHORS.md \
+    $external/LICENSE $external/rapidjson/LICENSE $external/rapidxml/license.txt \
+    boost-parts.txt cgal-polyhedral-envelope.txt eigen-parts.txt json-parts.txt libbgcode-meatpack.txt \
+    libdwarf-bsd.txt libjpeg-turbo-ppm.txt nlopt-mersenne-twister.txt zstd-divsufsort.txt; do
     fresh
     "$tools/collect_licenses.sh" collect "$work/deps" "$work/package" > /dev/null 2>&1 || true
     rm -f "$work/package/share/licenses/$gone"
