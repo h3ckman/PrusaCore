@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Finds the notices in the source that no license text in a package holds.
 
-    python3 tools/check_holders.py <build folder of a slice> [<package>]
+    python3 tools/check_holders.py <build root>/arm64 <build root>/device <build root>/simulator
 
-The first argument is a folder that build_core.sh made, such as <build root>/arm64, with its
-sources and Ninja's logs still there. The second defaults to its package/. Run it when a
-version moves, or when a dependency or one of licenses/ changes.
+The arguments are the slices that build_core.sh made, each with its package, its sources and
+Ninja's logs still there. Run it when a version moves, or when a dependency or one of licenses/
+changes.
 
 It reads every file that a compiler read (ninja -t deps; all of GMP's and MPFR's sources) and
 looks for three things:
@@ -17,7 +17,7 @@ looks for three things:
 - where the code in this repo was taken from ("ported from", "based on"). A text has to name the page.
 
 What it finds beyond that has to be on the list in holders.txt beside it, with a reason. An entry
-that nothing needs any more is an error too.
+that none of the slices needs any more is an error too.
 """
 import fnmatch
 import pathlib
@@ -238,26 +238,30 @@ def check(files, licenses, entries):
     return missing, [entry for entry in entries if entry not in used], {what: len(each) for what, each in counts.items()}
 
 
-def main(slice_folder, package):
-    licenses = package / "share" / "licenses"
-    if not licenses.is_dir():
-        raise SystemExit(f"error: no license texts in {licenses}")
-    files = files_read(slice_folder)
-    missing, unused, counts = check(files, licenses, read_list(LIST))
-    print(f"{len(files)} files of {len(set(files.values()))} libraries")
-    for what, number in sorted(counts.items()):
-        print(f"{number} holders and other findings {what}")
-    for (library, finding), paths in sorted(missing.items()):
-        print(f"error: {library}: {finding}: in {len(paths)} files, such as {min(paths)}", file=sys.stderr)
-    for entry in unused:
+def main(slices):
+    entries = read_list(LIST)
+    unused, failed = set(entries), False
+    for folder in slices:
+        licenses = folder / "package" / "share" / "licenses"
+        if not licenses.is_dir():
+            raise SystemExit(f"error: no license texts in {licenses}")
+        files = files_read(folder)
+        missing, unused_here, counts = check(files, licenses, entries)
+        unused &= set(unused_here)
+        failed = failed or bool(missing)
+        print(f"{folder.name}: {len(files)} files of {len(set(files.values()))} libraries")
+        for what, number in sorted(counts.items()):
+            print(f"  {number} holders and other findings {what}")
+        for (library, finding), paths in sorted(missing.items()):
+            print(f"error: {library}: {finding}: in {len(paths)} files, such as {min(paths)}", file=sys.stderr)
+    for entry in sorted(unused):
         print(f"error: {LIST.name}: nothing needs this any more: {' | '.join(entry)}", file=sys.stderr)
-    if missing or unused:
+    if failed or unused:
         raise SystemExit(1)
     print("every holder is in a text of the package or on the list")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
-    build = pathlib.Path(sys.argv[1])
-    main(build, pathlib.Path(sys.argv[2]) if len(sys.argv) == 3 else build / "package")
+    main([pathlib.Path(folder) for folder in sys.argv[1:]])

@@ -15,9 +15,9 @@ place in the source. The dependencies' come from their own sources, by the list 
 [`tools/collect_licenses.sh`](../tools/collect_licenses.sh). That script fails when a text is
 missing, and [`build_core.sh`](../build_core.sh) runs it on every package.
 
-**When PrusaSlicer's version moves, or a dependency's:** build a slice, then run
+**When PrusaSlicer's version moves, or a dependency's:** build every slice, then run
 
-    python3 tools/check_holders.py <build root>/arm64
+    python3 tools/check_holders.py <build root>/arm64 <build root>/device <build root>/simulator
 
 It reads every file that the compilers read, and names each copyright holder and each kind of terms
 that no text in the package has. Either add the notice here, or a line with the reason to

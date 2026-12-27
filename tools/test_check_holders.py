@@ -4,6 +4,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_holders
@@ -98,6 +99,26 @@ class Check(unittest.TestCase):
         source = "// Ported from this page: https://example.com/clip.html\n"
         self.assertEqual(self.check(source, {"prusaslicer-web.txt": "nothing"}, library="PrusaSlicer")[0], ["from: https://example.com/clip.html"])
         self.assertEqual(self.check(source, {"prusaslicer-web.txt": "https://example.com/clip.html"}, library="PrusaSlicer")[0], [])
+
+
+class Slices(unittest.TestCase):
+    def test_an_entry_that_one_slice_needs_is_in_use(self):
+        entry, old = ("Fake", "ann early (no terms)", "*", "a reason"), ("Fake", "bob late (no terms)", "*", "a reason")
+        with tempfile.TemporaryDirectory() as folder:
+            slices = []
+            for name, text in {"mac": "// Copyright 2016 Ann Early", "ios": "int answer;"}.items():
+                (pathlib.Path(folder, name, "package", "share", "licenses")).mkdir(parents=True)
+                pathlib.Path(folder, name, "code.h").write_text(text)
+                slices.append(pathlib.Path(folder, name))
+            read = lambda folder: {folder / "code.h": "Fake"}
+            with mock.patch.object(check_holders, "files_read", read), mock.patch("builtins.print") as said:
+                with mock.patch.object(check_holders, "read_list", lambda path: [entry]):
+                    check_holders.main(slices)
+                with mock.patch.object(check_holders, "read_list", lambda path: [entry, old]), self.assertRaises(SystemExit):
+                    check_holders.main(slices)
+        errors = [call.args[0] for call in said.call_args_list if call.args[0].startswith("error")]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("bob late", errors[0])
 
 
 class List(unittest.TestCase):
