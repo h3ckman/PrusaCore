@@ -6,9 +6,12 @@
 //   core_check list <presets folder>
 //   core_check settings <presets folder> <printer> [<print setting> [<filament>]]
 //   core_check slice <presets folder> <printer> <print setting> <filament> <file.gcode>
+//   core_check fail
 //
+// "fail" makes one of the core's own checks fail, and prints what the program's handler gets.
 // Names are the ones that "list" and "settings" print. Exits with 1 on any error.
 #include "Slic3r/App/DisplayStrings.hpp"
+#include "Slic3r/Assert.hpp"
 #include "Slic3r/Biz/Algorithms/Bed.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -20,6 +23,7 @@
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
 #include "Slic3r/Domain/Bed.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
+#include "Slic3r/Domain/ConfigBoxesFDM.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/ModelInstance.hpp"
 #include "Slic3r/Domain/ModelObject.hpp"
@@ -29,6 +33,7 @@
 
 #include <cstdio>
 #include <fstream>
+#include <regex>
 #include <set>
 #include <spdlog/spdlog.h>
 
@@ -204,8 +209,29 @@ void slice_cube(const Preset::SelectedPreset& selected, const std::string& path)
     std::printf("%s: %zu bytes, %zu lines\n", path.c_str(), gcode.size(), callbacks.result->const_gcode()->size());
 }
 
+// A failed check inside the core ends the program, unless the program's own handler does something
+// else. That handler gets a message with the check, its values and a trace.
+int fail_a_check()
+{
+    const ScopedAssertHandler scope([](const libassert::assertion_info& info) {
+        handle_assert(info, "", [](const std::string& message) { throw std::runtime_error(message); });
+    });
+    spdlog::set_level(spdlog::level::off);
+    try {
+        Domain::PrinterSettings().items.opt("no_such_setting");
+    } catch (const std::runtime_error& failed) {
+        // Without the colors for a terminal.
+        const std::string message = std::regex_replace(failed.what(), std::regex("\x1b\\[[0-9;]*m"), "");
+        std::printf("the handler got: %s\n", message.c_str());
+        const auto has = [&](const char* part) { return message.find(part) != std::string::npos; };
+        return has("Option not found") && has("no_such_setting") && has("Config.cpp") && has("ConfigItems::opt") ? 0 : 1;
+    }
+    throw std::runtime_error("the check didn't reach the handler");
+}
+
 int run(const std::vector<std::string>& args)
 {
+    if (args == std::vector<std::string>{"fail"}) return fail_a_check();
     const std::string command = args.empty() ? "" : args[0];
     const bool list = command == "list" && args.size() == 2;
     const bool settings = command == "settings" && args.size() >= 3 && args.size() <= 5;
@@ -213,7 +239,8 @@ int run(const std::vector<std::string>& args)
     if (!list && !settings && !slice) {
         std::fprintf(stderr, "usage: core_check list <presets>\n"
             "       core_check settings <presets> <printer> [<print setting> [<filament>]]\n"
-            "       core_check slice <presets> <printer> <print setting> <filament> <file.gcode>\n");
+            "       core_check slice <presets> <printer> <print setting> <filament> <file.gcode>\n"
+            "       core_check fail\n");
         return 2;
     }
 

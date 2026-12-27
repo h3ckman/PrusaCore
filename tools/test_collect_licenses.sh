@@ -52,7 +52,8 @@ external=Cereal/include/cereal/external
 for gone in OpenVDB/LICENSE openvdb-half.txt qoi.txt prusaslicer-marlin.txt prusaslicer-web-pages.txt PrusaSlicer/AUTHORS.md \
     $external/LICENSE $external/rapidjson/LICENSE $external/rapidxml/license.txt \
     boost-parts.txt cgal-polyhedral-envelope.txt eigen-parts.txt json-parts.txt libbgcode-meatpack.txt \
-    libdwarf-bsd.txt libjpeg-turbo-ppm.txt nlopt-mersenne-twister.txt zstd-divsufsort.txt; do
+    $external/rapidjson/msinttypes/LICENSE cereal-parts.txt fmt-parts.txt libjpeg-turbo-parts.txt miniz-parts.txt \
+    nanosvg-parts.txt nlopt-parts.txt ryml-parts.txt zstd-parts.txt; do
     fresh
     "$tools/collect_licenses.sh" collect "$work/deps" "$work/package" > /dev/null 2>&1 || true
     rm -f "$work/package/share/licenses/$gone"
@@ -78,5 +79,6 @@ listed=$("$tools/collect_licenses.sh" list | cut -d' ' -f1 | sort -u)
 built=$(sed -n '/^set(_core_packages/,/^)/p' "$tools/../deps/deps-core.cmake" | sed '1d;$d;s/#.*//' | tr -s ' ' '\n' | sed '/^$/d' | sort -u)
 same "lists the libraries that deps-core.cmake builds" "$built" "$listed"
 same "has no OpenEXR and no Imath, which nothing in the core uses" "" "$(echo "$built" | grep -E '^(OpenEXR|Imath)$' | tr '\n' ' ')"
+same "has no libdwarf, which holds a file under Apple's license" "" "$(echo "$built" | grep -x libdwarf || true)"
 
 exit $failed

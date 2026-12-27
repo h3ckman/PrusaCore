@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests of convert.py and of the profiles it made: python3 tools/creality/test_convert.py"""
+import hashlib
+import json
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import convert
@@ -114,6 +118,71 @@ class Unreadable(unittest.TestCase):
         self.assertEqual(convert.unreadable(values), ["printer_variant"])
 
 
+class Exceptions(unittest.TestCase):
+    def test_what_may_get_lost_only_when_it_is_off(self):
+        for key, value in {"infill_only_where_needed": "0", "max_volumetric_speed": "0", "top_fan_speed": "0", "clip_multipart_objects": "1"}.items():
+            lost = lambda written: convert.compare({key: written}, {"print": {}}, convert.DROPPED, {})[1]
+            self.assertEqual(lost(value), [], key)
+            self.assertEqual(len(lost("5")), 1, key)
+
+
+# Stands in for convert_legacy_settings: a setting's first letters say where it goes.
+PROGRAM = """#!/usr/bin/env python3
+import json, sys
+lines = [line.partition(" = ") for line in open(sys.argv[1]).read().splitlines()]
+settings = {group: {} for group in ("printer", "print", "filament", "tool", "project")}
+for key, _, value in lines:
+    group = next((group for group in ("printer", "print", "filament") if key.startswith(group + "_x")), None)
+    if group:
+        settings[group][key] = {"value": value, "override": False}
+SURPRISE
+print(json.dumps({"settings": settings, "changed_defaults": {}}))
+if len(sys.argv) > 2:
+    job = json.load(open(sys.argv[2]))
+    open(job["file"], "w").write(json.dumps({"id": job["id"], "condition": job["condition"], "keys": job["keys"]}))
+"""
+
+
+class Main(unittest.TestCase):
+    """The whole of convert.py, with a small source and a stand-in for PrusaSlicer's converter."""
+
+    def convert(self, surprise="", print_value="fast", sha256=None):
+        source = "".join(
+            f"[print:{name}]\nprint_x = {print_value}\n" for name in convert.PRINTS
+        ) + "[filament:PLA]\nfilament_x = warm\n[filament:ABS]\nfilament_x = hot\n" + (
+            f"[printer:{convert.PRINTER}]\nprinter_x = big\ndefault_print_profile = {convert.PRINTS[4]}\n"
+            f"default_filament_profile = PLA\n[printer_model:{convert.MODEL}]\ndefault_materials = PLA; ABS\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            ini, program = pathlib.Path(folder, "source.ini"), pathlib.Path(folder, "program")
+            ini.write_text(source)
+            program.write_text(PROGRAM.replace("SURPRISE", surprise))
+            program.chmod(0o755)
+            with mock.patch.object(convert, "SHA256", sha256 or hashlib.sha256(source.encode()).hexdigest()), mock.patch("builtins.print"):
+                convert.main(ini, program, folder)
+            written = pathlib.Path(folder, convert.REPO, convert.VENDOR)
+            return {path.name: json.loads(path.read_text().rpartition("\n")[2]) for path in written.glob("[pf]*-*.yaml")}
+
+    def test_it_writes_every_profile_for_this_printer_and_nozzle_only(self):
+        written = self.convert()
+        self.assertEqual(len(written), 1 + len(convert.PRINTS) + 2)
+        self.assertEqual({profile["condition"] for profile in written.values()}, {'printer.model == "ENDER3PRO" and tool.nozzle_diameter == 0.4'})
+
+    def test_it_stops_at_another_source(self):
+        with self.assertRaisesRegex(convert.Problem, "isn't the file this was written for"):
+            self.convert(sha256="0" * 64)
+
+    def test_it_stops_at_text_that_cannot_be_read_back(self):
+        with self.assertRaisesRegex(convert.Problem, "can't read back .'print_x'"):
+            self.convert(print_value="0.4")
+
+    def test_it_stops_when_a_profile_depends_on_the_others(self):
+        # A blank, which compare() doesn't mind, for one of the filaments.
+        surprise = 'if settings["filament"]["filament_x"]["value"] == "hot": settings["print"]["print_x"]["value"] = ["fast"]'
+        with self.assertRaisesRegex(convert.Problem, "comes out differently"):
+            self.convert(surprise)
+
+
 def read_profile(path):
     """The id, the conditions and the values of a profile that convert.py wrote. Not a reader for all of YAML."""
     values, key = {}, None
@@ -131,6 +200,8 @@ def read_profile(path):
     return re.search(r"^id: (.*)$", text, re.M)[1], re.findall(r"^ *- condition: (.*)$", text, re.M), values
 
 
+# Settings of the fan by type of filament: lowest speed and speed for bridges in %, first layers without.
+FANS = {"PLA": (100, 100, 1), "PETG": (20, 100, 3), "ABS": (0, 30, 3)}
 # From SOURCE, read by hand. A wrong one can harm the printer or spoil every print.
 # name: type, first layer and other layers in degrees C, the same for the bed, fan in %, mm3/s
 FILAMENTS = {
@@ -188,6 +259,8 @@ class FinishedFiles(unittest.TestCase):
         )
         for name, values in found.items():
             self.assertEqual((float(values["filament_diameter"]), float(values["extrusion_multiplier"])), (1.75, 1), name)
+            fan = tuple(float(values[key]) for key in ("min_fan_speed", "bridge_fan_speed", "disable_fan_first_layers"))
+            self.assertEqual(fan, FANS[values["filament_type"]], name)
 
     def test_print_settings(self):
         found = self.read("print")
@@ -198,6 +271,7 @@ class FinishedFiles(unittest.TestCase):
         wanted = {
             "first_layer_height": 0.2, "first_layer_speed": 20, "perimeter_speed": 40, "external_perimeter_speed": 25,
             "infill_speed": 50, "travel_speed": 150, "retract_length": 5, "retract_speed": 60, "extrusion_width": 0.44,
+            "bridge_speed": 25, "default_acceleration": 500, "bridge_acceleration": 250, "perimeters": 3,
         }
         for name, values in found.items():
             self.assertEqual({key: float(values[key]) for key in wanted}, wanted, name)
@@ -207,6 +281,8 @@ class FinishedFiles(unittest.TestCase):
         self.assertEqual(name, "Creality Ender-3 Pro (0.4 mm nozzle)")
         self.assertEqual(values["bed_shape"], ["3x3", "228x3", "228x228", "3x228"])
         self.assertEqual((float(values["max_print_height"]), values["gcode_flavor"]), (250, "marlin"))
+        clearance = [float(values[f"extruder_clearance_{each}"]) for each in ("height", "radius")]
+        self.assertEqual(clearance, [25, 55])
         limits = {
             "machine_max_feedrate_x": 500, "machine_max_feedrate_y": 500, "machine_max_feedrate_z": 10, "machine_max_feedrate_e": 60,
             "machine_max_acceleration_x": 500, "machine_max_acceleration_y": 500, "machine_max_acceleration_z": 100,
