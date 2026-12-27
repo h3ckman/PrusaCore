@@ -14,6 +14,9 @@ if (PRUSA_CORE_ONLY)
             slic3r-biz-parser slic3r-gcode-reader libpgcode slic3r-jthread libslic3r)
         add_subdirectory(${_core_lib})
     endforeach ()
+    # Ours: profiles and STL files, and the program that checks the core.
+    add_subdirectory(prusa-core-profiles)
+    add_subdirectory(../tests/core tests-core)
     return()
 endif ()
 
