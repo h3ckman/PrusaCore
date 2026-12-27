@@ -48,7 +48,7 @@ fresh
 mkdir -p "$work/deps/dep_Surprise-prefix/src/dep_Surprise"
 expect "stops at a dependency it has no license for" 1 "Surprise" collect "$work/deps" "$work/package"
 
-for gone in OpenVDB/LICENSE qoi.txt prusaslicer-marlin.txt PrusaSlicer/AUTHORS.md; do
+for gone in OpenVDB/LICENSE openvdb-half.txt qoi.txt prusaslicer-marlin.txt PrusaSlicer/AUTHORS.md; do
     fresh
     "$tools/collect_licenses.sh" collect "$work/deps" "$work/package" > /dev/null 2>&1 || true
     rm -f "$work/package/share/licenses/$gone"
@@ -59,5 +59,20 @@ fresh
 "$tools/collect_licenses.sh" collect "$work/deps" "$work/package" > /dev/null 2>&1 || true
 : > "$work/package/share/licenses/zstd/LICENSE" 2>/dev/null || true
 expect "stops at an empty license" 1 "zstd/LICENSE" check "$work/package"
+
+# same <what> <expected> <found>
+same() {
+    if [ "$2" = "$3" ]; then
+        echo "ok: $1"
+    else
+        echo "FAILED: $1: expected \"$2\", found \"$3\""
+        failed=1
+    fi
+}
+
+listed=$("$tools/collect_licenses.sh" list | cut -d' ' -f1 | sort -u)
+built=$(sed -n '/^set(_core_packages/,/^)/p' "$tools/../deps/deps-core.cmake" | sed '1d;$d;s/#.*//' | tr -s ' ' '\n' | sed '/^$/d' | sort -u)
+same "lists the libraries that deps-core.cmake builds" "$built" "$listed"
+same "has no OpenEXR and no Imath, which nothing in the core uses" "" "$(echo "$built" | grep -E '^(OpenEXR|Imath)$' | tr '\n' ' ')"
 
 exit $failed
