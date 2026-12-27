@@ -7,7 +7,7 @@ PrusaSlicer's slicing engine without the desktop app, built for the iPhone, the 
 
 It lets an app slice with PrusaSlicer's engine on platforms that the desktop app doesn't cover. It was made for [SlicerKit](https://github.com/h3ckman/SlicerKit), an open-source slicing library for Swift, and anyone can use it.
 
-- **Added:** a build of the slicing core alone, for iOS and macOS; a package that other projects find with CMake; a small library that reads PrusaSlicer's profiles without the app; and profiles for the Creality Ender-3 Pro, converted from [Prusa's own for PrusaSlicer 2](https://github.com/prusa3d/PrusaSlicer-settings).
+- **Added:** a build of the slicing core alone, for iOS and macOS; a package that other projects find with CMake; a small library that reads PrusaSlicer's profiles without the app; and [profiles for the Creality Ender-3 Pro](tools/creality/presets/prusacore), converted from [Prusa's own for PrusaSlicer 2](https://github.com/prusa3d/PrusaSlicer-settings).
 - **Not built or released here:** the desktop app. Its source is left as it is. Our changes to PrusaSlicer's build and code take effect only with our own options (`DEPS_CORE_ONLY` and `PRUSA_CORE_ONLY`, always on for iOS).
 - **Unchanged:** slicing. It's PrusaSlicer's code, with PrusaSlicer's versions of the libraries. The one exception is GMP: 6.3.0 instead of 6.2.1, which uses a processor register that Apple reserves.
 
@@ -21,7 +21,7 @@ A release `core-v<version>-r<n>` is PrusaSlicer's tag `version_<version>` plus o
 
 [Each release](https://github.com/h3ckman/PrusaCore/releases) has one archive per platform, with its SHA-256 beside it: `PrusaCore-<version>-ios-device.tar.xz`, `…-ios-simulator.tar.xz` and `…-macos-arm64.tar.xz`. All are for arm64, from iOS 17 and macOS 14, and every library in them is static.
 
-Unpack one anywhere. Then, in CMake:
+Unpack one anywhere. It has every library it needs, and stops with an error if your project uses Boost, libpng, libjpeg, GMP, MPFR or zstd from somewhere else, such as Homebrew. Then, in CMake:
 
 ```cmake
 find_package(PrusaCore CONFIG REQUIRED)
@@ -60,7 +60,7 @@ Then, in a clone of this repo:
 
 The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 28 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
 
-The package is checked at the end. The build stops if a library is for the wrong platform, if a license is missing, or if a file names a folder of your Mac.
+The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, or if a file names a folder of your Mac. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core` and slices a cube.
 
 To build the PrusaSlicer app instead, see [PrusaSlicer's own guide](doc/Build.md).
 
