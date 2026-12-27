@@ -119,6 +119,8 @@ def read_profile(path):
     values, key = {}, None
     text = path.read_text()
     for line in text.partition("\n    values:\n")[2].splitlines():
+        if re.match(" {0,4}[^ ]", line):
+            break
         if match := re.fullmatch(r"      (\w+):(?: (.*))?", line):
             key = match[1]
             values[key] = match[2] if match[2] is not None else []

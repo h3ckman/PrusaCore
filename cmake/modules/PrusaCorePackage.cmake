@@ -99,8 +99,9 @@ write_basic_package_version_file("${PROJECT_BINARY_DIR}/PrusaCoreConfigVersion.c
 install(FILES "${PROJECT_BINARY_DIR}/PrusaCoreConfig.cmake" "${PROJECT_BINARY_DIR}/PrusaCoreConfigVersion.cmake"
     DESTINATION ${_core_cmake})
 
-# Prusa's profiles, without the pictures and bed models of the app, and ours.
-install(DIRECTORY resources/presets/prusa-research-fff resources/presets/prusacore
+# Prusa's profiles, without the pictures and bed models of the app, and ours. Ours aren't in
+# resources/, because the app installs and loads everything there.
+install(DIRECTORY resources/presets/prusa-research-fff tools/creality/presets/prusacore
     DESTINATION ${_core_data}/presets PATTERN "assets" EXCLUDE)
 
 install(FILES LICENSE AUTHORS.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/PrusaSlicer)

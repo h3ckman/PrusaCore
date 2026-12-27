@@ -22,6 +22,8 @@ COMMIT = "fbd674184d8569ccbdaf3a05d836223909a1b9b8"
 SOURCE = f"https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/{COMMIT}/live/Creality/0.3.0.ini"
 SHA256 = "024cd93fa442ff9ad00c9213ebf946cd547a3c863cb7c2a15976e566b6e3b898"
 
+# Left out: nozzles of 0.3, 0.5 and 0.6 mm; the four SPEED print settings that also fit this printer;
+# and the 20 of the source's 38 filaments that it doesn't list among the printer's default materials.
 PRINTER = "Creality Ender-3 Pro (0.4 mm nozzle)"
 MODEL = "ENDER3PRO"
 PRINTS = [
@@ -33,6 +35,8 @@ PRINTS = [
 ]
 CONDITION = f'printer.model == "{MODEL}" and tool.nozzle_diameter == 0.4'
 
+# Not in resources/: the app installs and loads every vendor there.
+PRESETS = pathlib.Path(__file__).parent / "presets"
 REPO, VENDOR, VERSION = "prusacore", "PrusaCoreCreality", "1.0.0"
 
 # Settings that may get lost: with which value (None is any), and why that is fine.
@@ -375,8 +379,7 @@ variants:
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
-    default = pathlib.Path(__file__).parents[2] / "resources" / "presets"
     try:
-        main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else default)
+        main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else PRESETS)
     except Problem as problem:
         sys.exit(f"error: {problem}")
