@@ -6,6 +6,13 @@ if (MSVC OR APPLE OR EMSCRIPTEN)
         set(_disable_neon_extension "")
     endif ()
 
+    set(_png_core_args "")
+    if (DEPS_CORE_ONLY)
+        # Otherwise libpng also builds png.framework, a shared library, which CMake's
+        # FindPNG prefers to libpng.a.
+        set(_png_core_args -DPNG_FRAMEWORK=OFF)
+    endif ()
+
     add_cmake_project(PNG
         URL https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.58.zip
         URL_HASH SHA256=ad8fc23d75a76f352989bbec9e905bdfe8f2d2e77b32e4f2070a4bb1849802ee
@@ -23,6 +30,7 @@ if (MSVC OR APPLE OR EMSCRIPTEN)
         -DPNG_EXECUTABLES=OFF
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5
         ${_disable_neon_extension}
+        ${_png_core_args}
 )
 
     set(DEP_PNG_DEPENDS ZLIB)

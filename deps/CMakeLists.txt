@@ -31,6 +31,10 @@ add_definitions("-D_WIN32_WINNT=0x0601")
 # Redefine BUILD_SHARED_LIBS with default being OFF
 option(BUILD_SHARED_LIBS "Build shared libraries instead of static (experimental)" OFF)
 
+# Only what the slicing core links: no GUI, networking, scripting or test libraries.
+# Matches the main project's PRUSA_CORE_ONLY.
+option(DEPS_CORE_ONLY "Build only the dependencies of the slicing core (libslic3r)" OFF)
+
 # List libraries to be excluded from build
 set(${PROJECT_NAME}_PACKAGE_EXCLUDES "" CACHE STRING "Exclude packages matching this regex pattern")
 
@@ -124,6 +128,10 @@ if (APPLE)
         "-DCMAKE_FIND_FRAMEWORK=LAST"
         "-DCMAKE_FIND_APPBUNDLE=LAST"
     )
+endif ()
+
+if (DEPS_CORE_ONLY)
+    include(${CMAKE_CURRENT_LIST_DIR}/deps-core.cmake)
 endif ()
 
 list_projects(FOUND_PACKAGES ${CMAKE_CURRENT_LIST_DIR})

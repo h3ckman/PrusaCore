@@ -1,3 +1,8 @@
+if (DEPS_CORE_ONLY)
+    include(${CMAKE_CURRENT_LIST_DIR}/GMP-core.cmake)
+    return()
+endif ()
+
 
 set(_srcdir ${CMAKE_CURRENT_LIST_DIR}/gmp)
 set(_dstdir ${${PROJECT_NAME}_DEP_INSTALL_PREFIX})
