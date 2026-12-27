@@ -1,0 +1,8 @@
+fmt: the notice of the conversion of durations, in fmt/chrono.h
+
+See https://github.com/pauldreik/safe_duration_cast
+
+Copyright Paul Dreik 2019
+
+That project gives its code under the Boost Software License 1.0 or the GPL 2.0 or later. The first
+is in Boost/LICENSE_1_0.txt.

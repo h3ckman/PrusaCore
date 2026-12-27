@@ -1,48 +1,75 @@
-![PrusaSlicer logo](/resources/icons/PrusaSlicer_128px.png)
+# PrusaCore
 
-# PrusaSlicer
+PrusaSlicer's slicing engine without the desktop app, built for the iPhone, the iOS Simulator and the Mac.
 
-PrusaSlicer enables you to take your 3D models, generate 3D printing instructions and send them to your 3D printer. It supports both FDM 3D printers and mSLA 3D printers. It is developed by [Prusa Research](https://www.prusa3d.com/) and apart from Prusa printers it supports machines from a wide variety of manufacturers.
+> [!IMPORTANT]
+> **This is a fork of [PrusaSlicer](https://github.com/prusa3d/PrusaSlicer), not PrusaSlicer itself. It isn't affiliated with or endorsed by Prusa Research.** For the app, go to [PrusaSlicer's releases](https://github.com/prusa3d/PrusaSlicer/releases).
 
-PrusaSlicer is originally based on [Slic3r](https://github.com/Slic3r/Slic3r) by Alessandro Ranellucci and the RepRap community.
+It lets an app slice with PrusaSlicer's engine on platforms that the desktop app doesn't cover. It was made for [SlicerKit](https://github.com/h3ckman/SlicerKit), an open-source slicing library for Swift, and anyone can use it.
 
-## Installation
+- **Added:** a build of the slicing core alone, for iOS and macOS; a package that other projects find with CMake; a small library that reads PrusaSlicer's profiles without the app; and [profiles for the Creality Ender-3 Pro](tools/creality/presets/prusacore), converted from [Prusa's own for PrusaSlicer 2](https://github.com/prusa3d/PrusaSlicer-settings).
+- **Not built or released here:** the desktop app. Its source is left as it is. Our changes to PrusaSlicer's build and code take effect only with our own options (`DEPS_CORE_ONLY` and `PRUSA_CORE_ONLY`, always on for iOS).
+- **Unchanged:** slicing. It's PrusaSlicer's code, with PrusaSlicer's versions of the libraries. The one exception is GMP: 6.3.0 instead of 6.2.1, which uses a processor register that Apple reserves.
 
-The **recommended installation method** is to go to the [PrusaSlicer project page](https://www.prusa3d.com/prusaslicer/) and download and install the software by following the instructions there.
+## Versions
 
-**Alternatively**, for Windows and macOS, you can download the software directly from the [GitHub releases page](https://github.com/prusa3d/PrusaSlicer/releases). For Linux, PrusaSlicer is currently distributed exclusively through [Flathub](https://flathub.org/en/apps/com.prusa3d.PrusaSlicer).
+PrusaCore follows PrusaSlicer's `master` branch at the versions that Prusa tags, betas included. The first is [3.0.0-beta1](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_3.0.0-beta1).
 
-If you prefer, you can always build PrusaSlicer yourself from source. See the [documentation](doc/Build.md) to learn how to do it.
+A release `core-v<version>-r<n>` is PrusaSlicer's tag `version_<version>` plus our commits, which its notes list. `r<n>` counts our builds of the same PrusaSlicer version. A release is marked as a pre-release for as long as PrusaSlicer's is one.
 
-### Main features
+## Use a release
 
-* Set the **printing parameters** with precision - from settings affecting the **whole print** down to **single-layer adjustments**.
-* Modify your objects before printing to best suit your needs, you can **paint**, **cut**, **arrange** and do **many more** directly in PrusaSlicer.
-* Open **multiple projects** at once, each containing **multiple beds** (each with potentially **different settings**).
-* Make full use of **multi-material printing**
-* Use your **preferred method to send your prints to the printer**, PrusaSlicer supports a wide range of possibilities.
-* **View the generated print instructions** in an advanced **3D preview**.
-* You can make use of the **command-line interface** to use **PrusaSlicer without GUI** in your automation setups.
-* If you want, you **can make use of the integration** with [PrusaConnect](https://connect.prusa3d.com/) and [Printables](https://www.printables.com) to greatly simplify your workflow.
+[Each release](https://github.com/h3ckman/PrusaCore/releases) has one archive per platform, with its SHA-256 beside it: `PrusaCore-<version>-ios-device.tar.xz`, `…-ios-simulator.tar.xz` and `…-macos-arm64.tar.xz`. All are for arm64, from iOS 17 and macOS 14, and every library in them is static.
 
-### Reporting a bug
+Unpack one anywhere. It has every library it needs, and stops with an error if your project takes one of them from somewhere else, such as Homebrew. Only zlib, bzip2 and iconv come from the system. Then, in CMake:
 
-Did you find a bug? Bugs can be reported in our [GitHub issue tracker](https://github.com/prusa3d/PrusaSlicer/issues), but **first make sure your report complies with the [Issue tracker policy](https://github.com/prusa3d/PrusaSlicer?tab=contributing-ov-file#issue-tracker-policy)**. **Are you not sure?** Get in touch in our [GitHub Discussions](https://www.github.com/prusa3d/discussions), before filing a bug report in the issue tracker. You can always file a bug report later, once you have more confidence.
+```cmake
+find_package(PrusaCore CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE PrusaCore::libslic3r PrusaCore::prusa_core_profiles)
+# PrusaCore_DATA_DIR holds the profiles, in presets/.
+```
 
-### How to get in touch
+Configure with the unpacked folder:
 
-We maintain a [GitHub Discussions](https://www.github.com/prusa3d/discussions) page in this repository to be used for **general discussions**, **questions** and **feature requests**. Furthermore, there is an announcements category, which we use to communicate with you directly.
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH=<folder>
+```
 
-### Pull requests
+For iOS, CMake looks for packages only below its root path, so the folder goes there too:
 
-Read our [contribution guide](.github/CONTRIBUTING.md) to get more information.
+```bash
+cmake -S . -B build -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_PREFIX_PATH=<folder> -DCMAKE_FIND_ROOT_PATH=<folder>
+```
 
-### Technical stack
+[`tests/core`](tests/core) is a complete example. It lists printers, prints settings and slices a cube. The core's C++ interface changes between PrusaSlicer versions, so put one of your own around it.
 
-All of PrusaSlicer is written in C++, using CMake as the build system. The code assumes that the compiler supports C++20.
+## Build it
 
-The slicing backend heavily relies on [Clipper](https://www.angusj.com/clipper2) by Angus Johnson, which handles polygon boolean operations, offsets and similar. [Eigen](https://libeigen.gitlab.io/) library is used for basic types and linear algebra calculations.
+You need a Mac with Xcode, and CMake, Ninja, autoconf, automake and libtool:
 
-[wxWidgets](https://wxwidgets.org) library is used to handle GUI windows and events across platforms. Most of the UI is implemented using a custom OpenGL-based UI toolkit based on the [Yoga layout engine](https://github.com/facebook/yoga) and [Dear ImGui](https://github.com/ocornut/imgui), which makes it platform-independent.
+```bash
+brew install cmake ninja autoconf automake libtool
+```
 
-The application uses many other libraries. You can see the [deps/](deps/) and [bundled_deps/](bundled_deps/) folders in the source tree to see the complete list. We are grateful to the authors and maintainers for open-sourcing their work.
+Then, in a clone of this repo:
+
+```bash
+./build_core.sh -P macos -a -o ../prusa-core-build
+./build_core.sh -P ios -a -o ../prusa-core-build
+```
+
+The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 27 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
+
+The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, if a file names a folder of your Mac, or if code is in it that PrusaCore may not pass on. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core`, also as an Xcode project, and slices a cube. For an iOS archive, add `device` or `simulator`: it only builds the Xcode project then.
+
+To build the PrusaSlicer app instead, see [PrusaSlicer's own guide](doc/Build.md).
+
+## Problems
+
+If the core doesn't build, install, link or slice as it should, [open an issue here](https://github.com/h3ckman/PrusaCore/issues/new/choose). If the PrusaSlicer app does the same thing, it belongs in [PrusaSlicer's issues](https://github.com/prusa3d/PrusaSlicer/issues).
+
+## License
+
+PrusaSlicer is licensed under the [GNU Affero General Public License, version 3](LICENSE), and so are our changes. An app that links this core has to meet its terms too.
+
+PrusaSlicer is by [Prusa Research and its contributors](AUTHORS.md), and is based on [Slic3r](https://github.com/Slic3r/Slic3r) by Alessandro Ranellucci and the RepRap community. Each package carries the license of every library in it, in `share/licenses/`. [`licenses/`](licenses/README.md) explains where they come from.

@@ -6,8 +6,10 @@ add_subdirectory(miniz)
 add_subdirectory(glu-libtess)
 add_subdirectory(agg)
 add_subdirectory(libigl)
+if (NOT PRUSA_CORE_ONLY)
 add_subdirectory(hints)
 add_subdirectory(libnest2d)
+endif ()
 add_subdirectory(clipper)
 
 add_library(semver STATIC

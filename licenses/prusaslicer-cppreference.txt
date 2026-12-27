@@ -1,0 +1,6 @@
+Code of https://en.cppreference.com/w/cpp/algorithm/lower_bound in PrusaSlicer:
+binary_find() and binary_find_by_predicate() in src/libslic3r/src/libslic3r/libslic3r.h.
+
+By the contributors to cppreference.com, under the Creative Commons Attribution-ShareAlike 3.0
+Unported License (CC BY-SA 3.0): https://creativecommons.org/licenses/by-sa/3.0/
+PrusaSlicer changed it.

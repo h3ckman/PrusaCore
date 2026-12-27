@@ -442,14 +442,22 @@ endforeach()
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCE_LIST_SLA})
 
 target_compile_definitions(libslic3r PUBLIC -DUSE_TBB -DTBB_USE_CAPTURED_EXCEPTION=0)
+if (PRUSA_CORE_ONLY AND CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    # Leaves out run_post_process_scripts(). Nothing in the core calls it.
+    target_compile_definitions(libslic3r PRIVATE PRUSA_CORE_NO_PROCESSES)
+endif ()
 
 target_include_directories(libslic3r PUBLIC include)
 target_include_directories(libslic3r PRIVATE src)
 
 find_package(JPEG REQUIRED)
 
+if (NOT PRUSA_CORE_ONLY)
+    set(_libslic3r_expat libexpat)
+endif ()
+
 target_link_libraries(libslic3r PRIVATE
-    libexpat
+    ${_libslic3r_expat}
     qhull
     TBB::tbb
     TBB::tbbmalloc
@@ -487,7 +495,10 @@ target_link_libraries(libslic3r PUBLIC
     slic3r-biz-parser
 )
 
-if (APPLE)
+if (PRUSA_CORE_ONLY)
+    # The SLA code uses NLopt, which otherwise comes along with libnest2d.
+    target_link_libraries(libslic3r PUBLIC NLopt::nlopt)
+elseif (APPLE)
     # TODO: we need to fix notarization with the separate shared library
     target_link_libraries(libslic3r PUBLIC OCCTWrapper)
 endif ()

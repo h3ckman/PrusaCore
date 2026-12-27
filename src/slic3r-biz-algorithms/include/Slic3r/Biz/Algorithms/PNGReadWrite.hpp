@@ -71,6 +71,7 @@ template<class Img> bool decode_png(const ReadBuf &in_buf, Img &out_img)
 
 bool decode_png(const std::string& png_data, std::vector<unsigned char>& image_data, unsigned& width, unsigned& height);
 
+#ifndef PRUSA_CORE_NO_PNG_WRITER
 // Down to earth function to store a packed RGB image to file. Mostly useful for debugging purposes.
 bool write_rgb_to_file(const char *file_name_utf8, size_t width, size_t height, const uint8_t *data_rgb);
 bool write_rgb_to_file(const std::string &file_name_utf8, size_t width, size_t height, const uint8_t *data_rgb);
@@ -89,6 +90,7 @@ bool write_rgb_to_file_scaled(const std::string &file_name_utf8, size_t width, s
 bool write_gray_to_file_scaled(const char *file_name_utf8, size_t width, size_t height, const uint8_t *data_gray, size_t scale);
 bool write_gray_to_file_scaled(const std::string &file_name_utf8, size_t width, size_t height, const uint8_t *data_gray, size_t scale);
 bool write_gray_to_file_scaled(const std::string &file_name_utf8, size_t width, size_t height, const std::vector<uint8_t> &data_gray, size_t scale);
+#endif // PRUSA_CORE_NO_PNG_WRITER
 
 
 }}     // namespace Slic3r::png

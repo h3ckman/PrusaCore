@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Made by tools/creality/convert.py; change that, not this. Prusa Research's own settings, from
+# https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/fbd674184d8569ccbdaf3a05d836223909a1b9b8/live/Creality/0.3.0.ini
+# From [filament:Prusament PETG @CREALITY]
+kind: filament
+id: Prusament PETG @CREALITY
+variants:
+  - condition: ((printer.model == "ENDER3PRO") and (tool.nozzle_diameter == 0.4))
+    id: Prusament PETG @CREALITY values
+    name: Prusament PETG @CREALITY
+    values:
+      bed_temperature: 70
+      bridge_fan_speed: 100
+      cooling: true
+      disable_fan_first_layers: 3
+      extrusion_multiplier: 1.000000
+      fan_always_on: true
+      fan_below_layer_time: 20
+      filament_colour: '#F94D0C'
+      filament_cost: 24.990000
+      filament_density: 1.270000
+      filament_diameter: 1.750000
+      filament_max_volumetric_speed: 8.000000
+      filament_notes: ''
+      filament_soluble: false
+      filament_type: PETG
+      filament_vendor: Prusa Polymers
+      first_layer_bed_temperature: 70
+      first_layer_temperature: 245
+      idle_temperature: 160
+      max_fan_speed: 50
+      min_fan_speed: 20
+      min_print_speed: 15.000000
+      slowdown_below_layer_time: 20
+      temperature: 245

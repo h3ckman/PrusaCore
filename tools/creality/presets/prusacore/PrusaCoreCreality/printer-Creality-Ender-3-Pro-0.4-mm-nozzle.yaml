@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Made by tools/creality/convert.py; change that, not this. Prusa Research's own settings, from
+# https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/fbd674184d8569ccbdaf3a05d836223909a1b9b8/live/Creality/0.3.0.ini
+# From [printer:Creality Ender-3 Pro (0.4 mm nozzle)]
+kind: printer
+id: Creality Ender-3 Pro (0.4 mm nozzle)
+variants:
+  - condition: ((printer.model == "ENDER3PRO") and (tool.nozzle_diameter == 0.4))
+    id: Creality Ender-3 Pro (0.4 mm nozzle) values
+    name: Creality Ender-3 Pro (0.4 mm nozzle)
+    values:
+      bed_shape:
+        - 3x3
+        - 228x3
+        - 228x228
+        - 3x228
+      before_layer_gcode: ";BEFORE_LAYER_CHANGE\nG92 E0\n;{layer_z}\n\n"
+      between_objects_gcode: ''
+      default_print: 0.16 mm OPTIMAL (0.4 mm nozzle)
+      end_gcode: '{if max_layer_z < max_print_height}G1 Z{z_offset+min(max_layer_z+2, max_print_height)} F600 ; Move print head up{endif}
+
+        G1 X5 Y{print_bed_max[1]*0.85} F{travel_speed*60} ; present print
+
+        {if max_layer_z < max_print_height-10}G1 Z{z_offset+min(max_layer_z+70, max_print_height-10)} F600 ; Move print head further up{endif}
+
+        {if max_layer_z < max_print_height*0.6}G1 Z{max_print_height*0.6} F600 ; Move print head further up{endif}
+
+        M140 S0 ; turn off heatbed
+
+        M104 S0 ; turn off temperature
+
+        M107 ; turn off fan
+
+        M84 X Y E ; disable motors'
+      extruder_clearance_height: 25.000000
+      extruder_clearance_radius: 55.000000
+      extruder_offset:
+        - 0x0
+      gcode_flavor: marlin
+      layer_gcode: ';AFTER_LAYER_CHANGE
+
+        ;{layer_z}'
+      machine_limits_usage: emit_to_gcode
+      machine_max_acceleration_e:
+        - 5000.000000
+      machine_max_acceleration_extruding:
+        - 500.000000
+      machine_max_acceleration_retracting:
+        - 1000.000000
+      machine_max_acceleration_travel:
+        - 500.000000
+      machine_max_acceleration_x:
+        - 500.000000
+      machine_max_acceleration_y:
+        - 500.000000
+      machine_max_acceleration_z:
+        - 100.000000
+      machine_max_feedrate_e:
+        - 60.000000
+      machine_max_feedrate_x:
+        - 500.000000
+      machine_max_feedrate_y:
+        - 500.000000
+      machine_max_feedrate_z:
+        - 10.000000
+      machine_max_jerk_e:
+        - 5.000000
+      machine_max_jerk_x:
+        - 8.000000
+      machine_max_jerk_y:
+        - 8.000000
+      machine_max_jerk_z:
+        - 0.400000
+      machine_min_extruding_rate:
+        - 0.000000
+      machine_min_travel_rate:
+        - 0.000000
+      max_print_height: 250.000000
+      pause_print_gcode: M25 ; pause print
+      printer_model: ENDER3PRO
+      printer_notes: 'Don''t remove the following keywords! These keywords are used in the "compatible printer" condition of the print and filament profiles to link the particular print and filament profiles to this printer profile.
+
+        PRINTER_VENDOR_CREALITY
+
+        PRINTER_MODEL_ENDER3PRO
+
+        PRINTER_HAS_BOWDEN'
+      printer_technology: FFF
+      remaining_times: false
+      silent_mode: false
+      single_extruder_multi_material: false
+      start_gcode: 'G90 ; use absolute coordinates
+
+        M83 ; extruder relative mode
+
+        M104 S{is_nil(idle_temperature[0]) ? 150 : idle_temperature[0]} ; set temporary nozzle temp to prevent oozing during homing
+
+        M140 S{first_layer_bed_temperature[0]} ; set final bed temp
+
+        G4 S30 ; allow partial nozzle warmup
+
+        G28 ; home all axis
+
+        G1 Z50 F240
+
+        G1 X2.0 Y10 F3000
+
+        M104 S{first_layer_temperature[0]} ; set final nozzle temp
+
+        M190 S{first_layer_bed_temperature[0]} ; wait for bed temp to stabilize
+
+        M109 S{first_layer_temperature[0]} ; wait for nozzle temp to stabilize
+
+        G1 Z0.28 F240
+
+        G92 E0
+
+        G1 X2.0 Y140 E10 F1500 ; prime the nozzle
+
+        G1 X2.3 Y140 F5000
+
+        G92 E0
+
+        G1 X2.3 Y10 E10 F1200 ; prime the nozzle
+
+        G92 E0'
+      toolchange_gcode: ''
+      use_firmware_retraction: false
+      use_relative_e_distances: true
+      use_volumetric_e: false
+      variable_layer_height: true
+      z_offset: 0.000000

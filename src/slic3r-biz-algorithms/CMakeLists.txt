@@ -112,6 +112,11 @@ add_library(slic3r-biz-algorithms STATIC
 )
 target_include_directories(slic3r-biz-algorithms PUBLIC include)
 target_include_directories(slic3r-biz-algorithms PRIVATE src)
+if (PRUSA_CORE_ONLY)
+    # Leaves out write_rgb_to_file() and its kin, and with them EdgeGrid::save_png(). Nothing in
+    # the core calls them.
+    target_compile_definitions(slic3r-biz-algorithms PUBLIC PRUSA_CORE_NO_PNG_WRITER)
+endif ()
 
 find_package(Qhull 7.2 REQUIRED)
 add_library(qhull INTERFACE)

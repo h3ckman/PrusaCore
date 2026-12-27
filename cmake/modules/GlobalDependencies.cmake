@@ -16,6 +16,7 @@ find_package(Boost REQUIRED COMPONENTS filesystem)
 find_package(NLopt 1.4 REQUIRED)
 slic3r_remap_configs(NLopt::nlopt RelWithDebInfo Release)
 
+if (NOT PRUSA_CORE_ONLY)
 # Find expat. We have our overriden FindEXPAT which exports libexpat target
 # no matter what.
 find_package(EXPAT REQUIRED)
@@ -29,6 +30,7 @@ elseif(TARGET expat::expat) # found by a config script
 else() # found by an older Find script
     target_link_libraries(libexpat INTERFACE ${EXPAT_LIBRARIES})
 endif ()
+endif () # NOT PRUSA_CORE_ONLY
 
 find_package(PNG REQUIRED)
 
@@ -72,5 +74,7 @@ endif()
 find_package(fmt REQUIRED)
 slic3r_remap_configs(fmt::fmt RelWithDebInfo Release)
 
+if (NOT PRUSA_CORE_ONLY)
 find_package(Tracy REQUIRED)
+endif ()
 

@@ -5,6 +5,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(_tbb_cxx_flags "-Wno-error=stringop-overflow")
 endif()
 
+if (DEPS_CORE_ONLY)
+    string(APPEND _tbb_cxx_flags " ${DEP_WERRORS_SDK}")
+endif ()
+
 add_cmake_project(
     TBB
     URL "https://github.com/oneapi-src/oneTBB/archive/refs/tags/v2021.12.0.zip"

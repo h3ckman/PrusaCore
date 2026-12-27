@@ -1,0 +1,17 @@
+Code of CuraEngine (https://github.com/Ultimaker/CuraEngine) in PrusaSlicer: src/libslic3r's
+Arachne/, Fill/Lightning/, Feature/Interlocking/, Support/Tree* and MutablePolygon.cpp, and
+Geometry/Geometry.hpp, PolygonsPointIndex.hpp, PolygonsSegmentIndex.hpp and VoronoiUtils.hpp of
+the algorithm libraries.
+
+Copyright (c) 2016 Scott Lenser
+Copyright (c) 2018 Ultimaker B.V.
+Copyright (c) 2020 Ultimaker B.V.
+Copyright (c) 2021 Ultimaker B.V.
+Copyright (c) 2022 Ultimaker B.V.
+Copyright (c) 2023 UltiMaker
+
+The tree supports are by Thomas Rahm, based on CuraEngine's and under the same license
+(https://github.com/ThomasRahm/CuraEngine).
+
+Released under the terms of the AGPLv3 or higher.
+The GNU Affero General Public License, version 3, is in PrusaSlicer/LICENSE.

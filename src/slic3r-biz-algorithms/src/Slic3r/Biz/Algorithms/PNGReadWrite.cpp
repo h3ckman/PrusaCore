@@ -102,6 +102,7 @@ bool decode_png(IStream &in_buf, ImageGreyscale &out_img)
     return true;
 }
 
+#ifndef PRUSA_CORE_NO_PNG_WRITER // Its source says "All rights reserved".
 // Down to earth function to store a packed RGB image to file. Mostly useful for debugging purposes.
 // Based on https://www.lemoda.net/c/write-png/
 // png_color_type is PNG_COLOR_TYPE_RGB or PNG_COLOR_TYPE_GRAY
@@ -182,6 +183,7 @@ png_create_write_struct_failed:
 fopen_failed:
     return result;
 }
+#endif // PRUSA_CORE_NO_PNG_WRITER
 
 
 bool decode_png(const std::string& png_data, std::vector<unsigned char>& image_data, unsigned& width, unsigned& height)
@@ -211,6 +213,7 @@ bool decode_png(const std::string& png_data, std::vector<unsigned char>& image_d
 
 
 
+#ifndef PRUSA_CORE_NO_PNG_WRITER
 bool write_rgb_to_file(const char *file_name_utf8, size_t width, size_t height, const uint8_t *data_rgb)
 {
     return write_rgb_or_gray_to_file(file_name_utf8, width, height, PNG_COLOR_TYPE_RGB, data_rgb);
@@ -301,5 +304,6 @@ bool write_gray_to_file_scaled(const std::string &file_name_utf8, size_t width, 
     assert(width * height == data_gray.size());
     return write_gray_to_file_scaled(file_name_utf8.c_str(), width, height, data_gray.data(), scale);
 }
+#endif // PRUSA_CORE_NO_PNG_WRITER
 
 }} // namespace Slic3r::png

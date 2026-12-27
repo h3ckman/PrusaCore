@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Made by tools/creality/convert.py; change that, not this. Prusa Research's own settings, from
+# https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/fbd674184d8569ccbdaf3a05d836223909a1b9b8/live/Creality/0.3.0.ini
+# From [filament:Real Filament PLA @CREALITY]
+kind: filament
+id: Real Filament PLA @CREALITY
+variants:
+  - condition: ((printer.model == "ENDER3PRO") and (tool.nozzle_diameter == 0.4))
+    id: Real Filament PLA @CREALITY values
+    name: Real Filament PLA @CREALITY
+    values:
+      bed_temperature: 60
+      bridge_fan_speed: 100
+      cooling: true
+      disable_fan_first_layers: 1
+      extrusion_multiplier: 1.000000
+      fan_always_on: true
+      fan_below_layer_time: 100
+      filament_colour: '#007ABF'
+      filament_cost: 24.990000
+      filament_density: 1.240000
+      filament_diameter: 1.750000
+      filament_max_volumetric_speed: 15.000000
+      filament_notes: ''
+      filament_soluble: false
+      filament_type: PLA
+      filament_vendor: Real Filament
+      first_layer_bed_temperature: 60
+      first_layer_temperature: 200
+      idle_temperature: 150
+      max_fan_speed: 100
+      min_fan_speed: 100
+      min_print_speed: 15.000000
+      slowdown_below_layer_time: 20
+      temperature: 195

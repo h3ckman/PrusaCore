@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Made by tools/creality/convert.py; change that, not this. Prusa Research's own settings, from
+# https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/fbd674184d8569ccbdaf3a05d836223909a1b9b8/live/Creality/0.3.0.ini
+kind: tool_print
+id: no tool
+variants:
+  - condition: printer.model == "ENDER3PRO" and tool.nozzle_diameter == 0.4
+    id: no tool values
+    name: no tool

@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Made by tools/creality/convert.py; change that, not this. Prusa Research's own settings, from
+# https://raw.githubusercontent.com/prusa3d/PrusaSlicer-settings/fbd674184d8569ccbdaf3a05d836223909a1b9b8/live/Creality/0.3.0.ini
+kind: vendor
+id: PrusaCoreCreality
+name: Creality (PrusaCore)
+version: 1.0.0
+features:
+  printer:
+    supports_tool_preheating:
+      default: false
+    multi_extruder:
+      default: false
+    bed_segments_x:
+      default: 1
+    bed_segments_y:
+      default: 1
+    auxiliary_travel_anchor_x:
+      default: -1
+    auxiliary_travel_anchor_y:
+      default: -1
+  tool:
+    nozzle_high_flow:
+      default: false
+      user_editable: false
+    nozzle_diameter:
+      default: 0.4
+      user_editable: false
+  sheet:
+    cold:
+      default: false
+      user_editable: false
+  presets:
+    material:
+      generic:
+        default: false
+printer_families:
+  - label: "Ender-3"
+    base_model: ENDER3
+    printer_configs_order:
+      - ender3pro
+---
+kind: printer
+technology: FFF
+name: Creality Ender-3 Pro
+id: ENDER3PRO
+model:
+  base_model: ENDER3
+  model: ENDER3PRO
+tool_count: 1
+---
+kind: tool
+technology: FFF
+id: '0.4'
+name: '0.4'
+condition: printer.base_model == "ENDER3"
+features:
+  nozzle_diameter:
+    default: 0.4
+---
+kind: sheet
+id: standard
+name: Standard
+type: standard
+---
+kind: printer_config
+id: ender3pro
+name: Creality Ender-3 Pro
+printer: ENDER3PRO
+legacy_printer_model: [ENDER3PRO]
+tool_count: 1
+tools:
+- tool: '0.4'
+sheet: standard

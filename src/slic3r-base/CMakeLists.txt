@@ -84,6 +84,11 @@ if(NOT EMSCRIPTEN)
 	target_link_libraries(slic3r-base PUBLIC libassert::assert)
 endif ()
 
+if (PRUSA_CORE_ONLY AND APPLE)
+	# PlatformInfo_osx.mm and DirectoriesMacUtils.mm call it, and nothing else here names it.
+	target_link_libraries(slic3r-base PUBLIC "-framework Foundation")
+endif ()
+
 # Doxygen
 add_target_to_doxygen(slic3r-base)
 

@@ -159,6 +159,7 @@ static int run_script(const std::string &script, const std::string &gcode, std::
 
 #include <cstdlib>   // getenv()
 #include <sstream>
+#ifndef PRUSA_CORE_NO_PROCESSES // iOS doesn't let an app start one.
 #include <boost/process.hpp>
 
 namespace process = boost::process;
@@ -194,6 +195,7 @@ static int run_script(const std::string &script, const std::string &gcode, std::
     child.wait();
     return child.exit_code();
 }
+#endif // PRUSA_CORE_NO_PROCESSES
 
 #endif
 
@@ -970,6 +972,7 @@ ProcessorResult post_process(
 
 } // namespace GCode
 
+#ifndef PRUSA_CORE_NO_PROCESSES
 // Run post processing script / scripts if defined.
 // Returns true if a post-processing script was executed.
 // Returns false if no post-processing script was defined.
@@ -1120,5 +1123,6 @@ bool run_post_process_scripts(std::string &src_path, bool make_copy, const std::
     src_path = std::move(path);
     return true;
 }
+#endif // PRUSA_CORE_NO_PROCESSES
 
 } // namespace Slic3r
