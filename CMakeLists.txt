@@ -412,6 +412,10 @@ include(CheckAndPrintSummary)
 add_subdirectory(bundled_deps)
 add_subdirectory(src)
 
+if (PRUSA_CORE_ONLY)
+    include(PrusaCorePackage)
+endif ()
+
 if(SLIC3R_BUILD_TESTS)
     add_subdirectory(tests)
 endif()

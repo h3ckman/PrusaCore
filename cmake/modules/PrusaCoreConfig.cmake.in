@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# PrusaCore: PrusaSlicer's slicing core, @SLIC3R_VERSION@. Finds the libraries it needs in the same
+# folder, then defines PrusaCore::libslic3r and PrusaCore::prusa_core_profiles.
+# PrusaCore_DATA_DIR holds the profiles, in presets/.
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+set(PrusaCore_DATA_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/PrusaSlicer")
+
+# Everything comes from this folder, whatever else the machine has. Restored at the end.
+set(_PrusaCore_module_path "${CMAKE_MODULE_PATH}")
+set(_PrusaCore_prefix_path "${CMAKE_PREFIX_PATH}")
+set(_PrusaCore_root_path "${CMAKE_FIND_ROOT_PATH}")
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/modules")
+list(PREPEND CMAKE_PREFIX_PATH "${PACKAGE_PREFIX_DIR}")
+if (CMAKE_CROSSCOMPILING)
+    list(PREPEND CMAKE_FIND_ROOT_PATH "${PACKAGE_PREFIX_DIR}")
+endif ()
+
+set(Boost_USE_STATIC_LIBS ON)
+set(Boost_NO_SYSTEM_PATHS TRUE)
+set(OPENVDB_USE_STATIC_LIBS ON)
+set(USE_BLOSC TRUE)
+
+find_dependency(ZLIB)
+find_dependency(Boost @MINIMUM_BOOST_VERSION@ CONFIG COMPONENTS @_boost_components@)
+find_dependency(Eigen3 3.4.0 CONFIG)
+find_dependency(TBB CONFIG)
+find_dependency(NLopt 1.4)
+find_dependency(PNG)
+find_dependency(JPEG)
+find_dependency(cereal 1.3.2 CONFIG)
+find_dependency(fmt CONFIG)
+find_dependency(tl-expected CONFIG)
+find_dependency(spdlog CONFIG)
+find_dependency(libassert CONFIG)
+find_dependency(NanoSVG CONFIG)
+find_dependency(Qhull 7.2 CONFIG)
+find_dependency(prusa_fdm_mixer CONFIG)
+find_dependency(libdeflate CONFIG)
+find_dependency(OpenVDB 5.0 COMPONENTS openvdb)
+find_dependency(LibBGCode CONFIG COMPONENTS Core Binarize Convert)
+find_dependency(CGAL CONFIG)
+find_dependency(nlohmann_json 3.11 CONFIG)
+find_dependency(ryml CONFIG)
+find_dependency(magic_enum CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/PrusaCoreTargets.cmake")
+
+set(CMAKE_MODULE_PATH "${_PrusaCore_module_path}")
+set(CMAKE_PREFIX_PATH "${_PrusaCore_prefix_path}")
+set(CMAKE_FIND_ROOT_PATH "${_PrusaCore_root_path}")
+unset(_PrusaCore_module_path)
+unset(_PrusaCore_prefix_path)
+unset(_PrusaCore_root_path)
+check_required_components(PrusaCore)

@@ -3,6 +3,7 @@
 # core_check: lists printers, prints settings and slices a cube, with nothing but the slicing
 # core. On its own, this folder is a project that uses the installed package:
 #   cmake -S tests/core -B <build folder> -DCMAKE_PREFIX_PATH=<package folder>
+# For iOS, add -DCMAKE_FIND_ROOT_PATH=<package folder> and the usual iOS settings.
 cmake_minimum_required(VERSION 3.24)
 
 if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
