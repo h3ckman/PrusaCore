@@ -1,6 +1,6 @@
 Code from web pages in PrusaSlicer. Its comments name the pages. The
-pages were read on 2026-12-26: one states a license, the others don't. PrusaSlicer changed the code,
-except for the regular expression (4).
+pages were read on 2026-12-26 and 2026-12-27. Each entry gives the terms that its page states.
+PrusaSlicer changed the code, except for the regular expression (4).
 
 1. format_recursive() and format() in src/slic3r-base/include/Slic3r/LegacyFormat.hpp
    "C++ variadic formatter using boost::format", by gchudnov, 2014
@@ -38,3 +38,16 @@ except for the regular expression (4).
    "OpenGL Sphere", by Song Ho Ahn
    http://www.songho.ca/opengl/gl_sphere.html
    Terms: "© 2018 - 2026 Song Ho Ahn", and nothing else.
+
+6. liang_barsky_line_clipping_interval() and liang_barsky_line_clipping() in
+   src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/Geometry/Geometry.hpp
+   "The Liang-Barsky line clipping algorithm in a nutshell!", by Daniel White, 2006
+   http://www.skytopia.com/project/articles/compsci/clipping.html
+   Terms: "All material on this page is copyright D. White 2006 onwards (other than the code which
+   you can freely use)."
+
+7. The polynomial for the arcsine in src/libpgcode/src/Slic3r/Biz/libpgcode/ProcessorImpl.cpp
+   "Arcsin Approximation: Only Elementary Operators Available", by Wm. Randolph Franklin
+   https://wrf.ecse.rpi.edu/Research/Short_Notes/arcsin/onlyelem.html, read at
+   https://wrfranklin.org/Research/Short_Notes/arcsin/onlyelem.html
+   Terms: the page says nothing.

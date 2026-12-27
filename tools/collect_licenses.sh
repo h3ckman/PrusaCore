@@ -19,7 +19,7 @@ dependency_licenses() {
 Blosc LICENSE.txt LICENSES/BITSHUFFLE.txt LICENSES/FASTLZ.txt LICENSES/LZ4.txt LICENSES/SNAPPY.txt LICENSES/STDINT.txt LICENSES/ZLIB-NG.txt LICENSES/ZLIB.txt
 Boost LICENSE_1_0.txt
 CGAL LICENSE.md Installation/LICENSE Installation/LICENSE.GPL Installation/LICENSE.LGPL Installation/LICENSE.BSL Installation/LICENSE.RFL
-Cereal LICENSE
+Cereal LICENSE include/cereal/external/LICENSE include/cereal/external/rapidjson/LICENSE include/cereal/external/rapidxml/license.txt
 Eigen COPYING.README COPYING.MPL2 COPYING.BSD COPYING.LGPL COPYING.GPL COPYING.APACHE COPYING.MINPACK
 GMP COPYING COPYING.LESSERv3 COPYINGv2 COPYINGv3 AUTHORS
 JPEG LICENSE.md README.ijg
@@ -51,12 +51,20 @@ LIST
 core_licenses="PrusaSlicer/LICENSE PrusaSlicer/AUTHORS.md agg/copying miniz/LICENSE
 admesh.txt
 ankerl.txt
+boost-parts.txt
+cgal-polyhedral-envelope.txt
 clipper.txt
+eigen-parts.txt
 fast_float.txt
 glu-libtess.txt
 int128.txt
+json-parts.txt
+libbgcode-meatpack.txt
+libdwarf-bsd.txt
 libigl.txt
 libjpeg-turbo-neon.txt
+libjpeg-turbo-ppm.txt
+nlopt-mersenne-twister.txt
 openvdb-half.txt
 prusaslicer-arc-welder.txt
 prusaslicer-bambu-studio.txt
@@ -76,7 +84,8 @@ prusaslicer-web-pages.txt
 qoi.txt
 semver.txt
 stb_dxt.txt
-stb_image.txt"
+stb_image.txt
+zstd-divsufsort.txt"
 
 bad=0
 missing() { echo "error: no license: $1" >&2; bad=1; }

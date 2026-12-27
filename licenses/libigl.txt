@@ -1,4 +1,6 @@
-libigl: the notice in bundled_deps/libigl/igl/Hit.h
+libigl: the notice in bundled_deps/libigl/igl/Hit.h. The search tree in PrusaSlicer's
+src/slic3r-biz-algorithms/include/Slic3r/Biz/Algorithms/AABBTreeIndirect.hpp is adapted from libigl's
+AABB.h and AABB.cpp, Copyright (C) 2015 Alec Jacobson, under the same license.
 
 // This file is part of libigl, a simple c++ geometry processing library.
 // 
