@@ -1,0 +1,39 @@
+name: Core build problem
+description: A PrusaCore release or build_core.sh doesn't build, install, link or slice as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For problems with PrusaCore itself: building the core, the release archives, the PrusaCore CMake package, the Ender-3 Pro's profiles. If the PrusaSlicer app has the same problem, report it to [PrusaSlicer](https://github.com/prusa3d/PrusaSlicer/issues) instead.
+  - type: input
+    id: release
+    attributes:
+      label: PrusaCore release or commit
+      placeholder: core-v3.0.0-beta1-r1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform and slice
+      options:
+        - iOS device
+        - iOS simulator
+        - macOS arm64
+        - Other (say below)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The command or CMake code you ran, and your Xcode, CMake and macOS versions if you built it.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of the build or configure output, from the first error.
+      render: text
