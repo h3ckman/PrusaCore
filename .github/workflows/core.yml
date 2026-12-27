@@ -122,10 +122,10 @@ jobs:
           done
           echo "Dependencies: ${{ steps.restore.outputs.cache-hit == 'true' && 'restored from the cache' || 'built' }}" >> "$GITHUB_STEP_SUMMARY"
 
-      # Builds a program against it, slices a cube, and checks that it takes no library from outside.
+      # Builds a program against it. On a Mac also slices a cube, and checks that it takes no library
+      # from outside.
       - name: Use the archive the way a project does
-        if: matrix.platform == 'macos'
-        run: tools/test_package.sh "$RUNNER_TEMP/unpacked"
+        run: tools/test_package.sh "$RUNNER_TEMP/unpacked" ${{ matrix.platform == 'ios' && matrix.slice || '' }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

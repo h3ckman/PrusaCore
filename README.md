@@ -60,7 +60,7 @@ Then, in a clone of this repo:
 
 The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 27 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
 
-The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, if a file names a folder of your Mac, or if code is in it that PrusaCore may not pass on. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core` and slices a cube.
+The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, if a file names a folder of your Mac, or if code is in it that PrusaCore may not pass on. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core`, also as an Xcode project, and slices a cube. For an iOS archive, add `device` or `simulator`: it only builds the Xcode project then.
 
 To build the PrusaSlicer app instead, see [PrusaSlicer's own guide](doc/Build.md).
 
