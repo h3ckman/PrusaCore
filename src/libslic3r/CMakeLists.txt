@@ -442,6 +442,10 @@ endforeach()
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCE_LIST_SLA})
 
 target_compile_definitions(libslic3r PUBLIC -DUSE_TBB -DTBB_USE_CAPTURED_EXCEPTION=0)
+if (PRUSA_CORE_ONLY AND CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    # Leaves out run_post_process_scripts(). Nothing in the core calls it.
+    target_compile_definitions(libslic3r PRIVATE PRUSA_CORE_NO_PROCESSES)
+endif ()
 
 target_include_directories(libslic3r PUBLIC include)
 target_include_directories(libslic3r PRIVATE src)
