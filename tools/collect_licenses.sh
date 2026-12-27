@@ -22,14 +22,12 @@ CGAL LICENSE.md Installation/LICENSE Installation/LICENSE.GPL Installation/LICEN
 Cereal LICENSE
 Eigen COPYING.README COPYING.MPL2 COPYING.BSD COPYING.LGPL COPYING.GPL COPYING.APACHE COPYING.MINPACK
 GMP COPYING COPYING.LESSERv3 COPYINGv2 COPYINGv3 AUTHORS
-Imath LICENSE.md
 JPEG LICENSE.md README.ijg
 LibAssert LICENSE
 LibBGCode LICENSE
 MPFR COPYING COPYING.LESSER AUTHORS
 NLopt COPYING COPYRIGHT AUTHORS src/algs/ags/COPYRIGHT src/algs/bobyqa/COPYRIGHT src/algs/cobyla/COPYRIGHT src/algs/direct/COPYING src/algs/esch/COPYRIGHT src/algs/luksan/COPYRIGHT src/algs/newuoa/COPYRIGHT src/algs/slsqp/COPYRIGHT src/algs/stogo/COPYRIGHT src/algs/praxis/README src/algs/subplex/README
 NanoSVG LICENSE.txt
-OpenEXR LICENSE.md PATENTS
 OpenVDB LICENSE openvdb/openvdb/COPYRIGHT
 PNG LICENSE AUTHORS
 Qhull COPYING.txt
@@ -59,6 +57,7 @@ glu-libtess.txt
 int128.txt
 libigl.txt
 libjpeg-turbo-neon.txt
+openvdb-half.txt
 prusaslicer-arc-welder.txt
 prusaslicer-bambu-studio.txt
 prusaslicer-boost-licensed.txt

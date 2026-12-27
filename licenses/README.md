@@ -6,6 +6,8 @@
   the notice in its own source, and the first line names the file.
 - **`prusaslicer-<whose>.txt`:** other people's code inside PrusaSlicer's own files. The first
   lines say whose it is and where.
+- **`libjpeg-turbo-neon.txt` and `openvdb-half.txt`:** a part of a dependency under terms of its own,
+  which the dependency's license file doesn't hold.
 
 PrusaSlicer's own `LICENSE` and `AUTHORS.md` and the licenses of agg and miniz come from their
 place in the source. The dependencies' come from their own sources, by the list in

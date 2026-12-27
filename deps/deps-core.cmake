@@ -6,8 +6,9 @@
 set(_core_packages
     # Geometry and numbers
     Boost TBB Eigen CGAL GMP MPFR NLopt Qhull Cereal
-    # Volumes (organic supports) and compression
-    OpenVDB OpenEXR Imath Blosc zstd libdeflate
+    # Volumes (organic supports) and compression. No OpenEXR and no Imath: OpenVDB is built
+    # without them and has its own half-size number.
+    OpenVDB Blosc zstd libdeflate
     # G-code and pictures
     LibBGCode heatshrink PNG JPEG NanoSVG
     # Mixed filament colors

@@ -118,7 +118,7 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -C "$RUNNER_TEMP/unpacked" -xJf "$RUNNER_TEMP"/core/PrusaCore-*.tar.xz ./share/licenses
           tools/collect_licenses.sh check "$RUNNER_TEMP/unpacked"
-          for d in Boost CGAL Eigen GMP MPFR OpenEXR OpenVDB PrusaSlicer Qhull TBB; do
+          for d in Boost CGAL Eigen GMP MPFR OpenVDB PrusaSlicer Qhull TBB; do
             [[ -d "$RUNNER_TEMP/unpacked/share/licenses/$d" ]] || { echo "::error::No license for $d in the archive"; exit 1; }
           done
           echo "Dependencies: ${{ steps.restore.outputs.cache-hit == 'true' && 'restored from the cache' || 'built' }}" >> "$GITHUB_STEP_SUMMARY"
