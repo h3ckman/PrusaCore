@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Builds PrusaSlicer's slicing core with build_core.sh for every platform in the matrix and
+# publishes one GitHub release for the PrusaSlicer version: per platform and slice, the
+# PrusaCore package with its dependencies and their licenses
+# (PrusaCore-<version>-<platform>-<slice>.tar.xz), with its SHA-256.
+#
+# Started by pushing a tag core-v<PrusaSlicer version>-r<n> on a core/<PrusaSlicer tag> branch:
+#   git tag core-v3.0.0-beta1-r1 && git push origin core-v3.0.0-beta1-r1
+# or by hand, which builds and checks everything but publishes nothing:
+#   gh workflow run core.yml --repo h3ckman/PrusaCore --ref core/<PrusaSlicer tag>
+# A new platform is a build_core.sh platform plus its rows in the matrix.
+#
+# Dependency cache: each slice's dependencies (Boost, TBB, CGAL and the others; most of the
+# time a slice takes) are cached as an installed prefix, with their licenses, keyed on deps/,
+# the scripts that make it, the runner image and the Xcode version. A tag run can only restore
+# caches saved on the default branch (GitHub scopes a cache to its ref), so manual runs build
+# and save it, and tags only restore it. GitHub deletes a cache that no run used for a week; a
+# later release then builds the dependencies again.
+# Before tagging a new core/<tag> branch, make it the default, start this workflow on it by
+# hand and let that run finish.
+#
+# Mac runners are scarce: GitHub cancels a job that no runner picks up within about 15 minutes
+# ("not acquired by Runner"). Re-run it with: gh run rerun <id> --failed
+name: Core
+
+on:
+  push:
+    tags: ["core-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }} ${{ matrix.slice }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 345
+    strategy:
+      # One slice failing (or GitHub not finding a runner for it) mustn't cancel the others.
+      # Re-run only the failed job: finished slices keep their artifacts, and the release job
+      # runs once every slice has passed.
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: ios, slice: device, runner: "${{ vars.MACOS_RUNNER || 'macos-26' }}" }
+          - { platform: ios, slice: simulator, runner: "${{ vars.MACOS_RUNNER || 'macos-26' }}" }
+          - { platform: macos, slice: arm64, runner: "${{ vars.MACOS_RUNNER || 'macos-26' }}" }
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION }}   # e.g. "27.1"; empty = the image default
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag names this version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^set(SLIC3R_VERSION "\(.*\)")/\1/p' version.inc)
+          case "${GITHUB_REF_NAME}" in
+            core-v"$version"-r[0-9]*) ;;
+            *) echo "::error::Tag ${GITHUB_REF_NAME} doesn't match PrusaSlicer $version (core-v$version-r<n>)"; exit 1 ;;
+          esac
+          # PrusaSlicer's own tag for it, which this commit has to build on.
+          status=$(gh api "repos/prusa3d/PrusaSlicer/compare/version_$version...$GITHUB_SHA" --jq .status)
+          [[ "$status" == ahead ]] || { echo "::error::This commit doesn't build on PrusaSlicer's version_$version (GitHub says: $status)"; exit 1; }
+
+      - name: Install build tools
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+          brew install ninja autoconf automake libtool
+
+      - name: Test the license check
+        run: tools/test_collect_licenses.sh
+
+      - name: Key the dependency cache
+        id: deps
+        run: |
+          xcode=$(xcodebuild -version | tr '\n' ' ' | shasum | cut -c1-12)
+          echo "key=core-deps-${{ matrix.platform }}-${{ matrix.slice }}-${ImageOS}-xcode${xcode}-${{ hashFiles('deps/**', 'cmake/modules/AddCMakeProject.cmake', 'build_core.sh', 'tools/collect_licenses.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the dependencies
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/core/${{ matrix.slice }}/deps/destdir/usr/local
+          key: ${{ steps.deps.outputs.key }}
+
+      - name: Build the dependencies
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: ./build_core.sh -P ${{ matrix.platform }} -p ${{ matrix.slice }} -d -o "$RUNNER_TEMP/core"
+
+      # Tag runs don't save: no later tag could restore it.
+      - name: Save the dependencies
+        if: steps.restore.outputs.cache-hit != 'true' && !startsWith(github.ref, 'refs/tags/')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/core/${{ matrix.slice }}/deps/destdir/usr/local
+          key: ${{ steps.deps.outputs.key }}
+
+      # Checks the package too: its licenses, the platform of every library, and paths.
+      - name: Build the slicing core and pack
+        run: ./build_core.sh -P ${{ matrix.platform }} -p ${{ matrix.slice }} -s -a -o "$RUNNER_TEMP/core"
+
+      # What counts is the archive that people download, not the folder it was made from.
+      - name: Check the licenses in the archive
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -C "$RUNNER_TEMP/unpacked" -xJf "$RUNNER_TEMP"/core/PrusaCore-*.tar.xz ./share/licenses
+          tools/collect_licenses.sh check "$RUNNER_TEMP/unpacked"
+          for d in Boost CGAL Eigen GMP MPFR OpenEXR OpenVDB PrusaSlicer Qhull TBB; do
+            [[ -d "$RUNNER_TEMP/unpacked/share/licenses/$d" ]] || { echo "::error::No license for $d in the archive"; exit 1; }
+          done
+          echo "Dependencies: ${{ steps.restore.outputs.cache-hit == 'true' && 'restored from the cache' || 'built' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-${{ matrix.platform }}-${{ matrix.slice }}
+          path: |
+            ${{ runner.temp }}/core/PrusaCore-*.tar.xz
+            ${{ runner.temp }}/core/PrusaCore-*.tar.xz.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: core-*
+          merge-multiple: true
+          path: assets
+
+      - name: Write the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="${GITHUB_REF_NAME#core-v}"   # 3.0.0-beta1-r1
+          version="${release%-r*}"              # 3.0.0-beta1
+          upstream="version_$version"           # PrusaSlicer's tag
+          {
+            echo "The slicing core of [PrusaSlicer $version](https://github.com/prusa3d/PrusaSlicer/releases/tag/$upstream) and the libraries it needs, without the desktop app, built from ${GITHUB_SHA:0:10}. Not affiliated with Prusa Research."
+            echo
+            echo "Each archive is one folder for one platform and slice. Unpack it anywhere, set \`CMAKE_PREFIX_PATH\` to it, and call \`find_package(PrusaCore)\`. PrusaSlicer's license (AGPL-3.0), its list of authors and the license of every library are in \`share/licenses/\`."
+            echo
+            echo "| Archive | SHA-256 |"
+            echo "|---|---|"
+            for f in assets/*.tar.xz; do echo "| $(basename "$f") | \`$(cat "$f.sha256")\` |"; done
+            echo
+            echo "**Changes on top of PrusaSlicer's $upstream:**"
+            gh api "repos/prusa3d/PrusaSlicer/compare/$upstream...$GITHUB_SHA" \
+              --jq '.commits[] | "- \(.commit.message | split("\n")[0]) (\(.sha[0:10]))"' \
+              || echo "- (see the branch history)"
+          } > notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="${GITHUB_REF_NAME#core-v}"
+          # A pre-release for as long as PrusaSlicer's is one.
+          prerelease=$(gh api "repos/prusa3d/PrusaSlicer/releases/tags/version_${release%-r*}" --jq .prerelease)
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "PrusaSlicer core $release" --notes-file notes.md --prerelease="$prerelease" \
+            assets/*.tar.xz assets/*.sha256
