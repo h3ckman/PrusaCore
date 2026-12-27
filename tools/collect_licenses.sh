@@ -13,7 +13,7 @@ set -euo pipefail
 
 usage() { sed -n '6,8s/^#   /usage: /p' "$0" >&2; exit 2; }
 
-# The files to pack, by dependency. A new dependency needs a line here.
+# The files to pack, by dependency. A new dependency needs a line here, and collect says so.
 dependency_licenses() {
     cat <<'LIST'
 Blosc LICENSE.txt LICENSES/BITSHUFFLE.txt LICENSES/FASTLZ.txt LICENSES/LZ4.txt LICENSES/SNAPPY.txt LICENSES/STDINT.txt LICENSES/ZLIB-NG.txt LICENSES/ZLIB.txt
@@ -49,6 +49,38 @@ zstd LICENSE COPYING
 LIST
 }
 
+# What cmake --install adds.
+core_licenses="PrusaSlicer/LICENSE PrusaSlicer/AUTHORS.md agg/copying miniz/LICENSE
+admesh.txt
+ankerl.txt
+clipper.txt
+fast_float.txt
+glu-libtess.txt
+int128.txt
+libigl.txt
+libjpeg-turbo-neon.txt
+prusaslicer-arc-welder.txt
+prusaslicer-bambu-studio.txt
+prusaslicer-boost-licensed.txt
+prusaslicer-clonable-ptr.txt
+prusaslicer-color-conversion.txt
+prusaslicer-cppreference.txt
+prusaslicer-curaengine.txt
+prusaslicer-grbl.txt
+prusaslicer-marlin.txt
+prusaslicer-math-planepath.txt
+prusaslicer-mathgeolib.txt
+prusaslicer-mesh-simplification.txt
+prusaslicer-ray-triangle.txt
+prusaslicer-smallvcm.txt
+qoi.txt
+semver.txt
+stb_dxt.txt
+stb_image.txt"
+
+bad=0
+missing() { echo "error: no license: $1" >&2; bad=1; }
+
 list() {
     dependency_licenses | while read -r name files; do
         for file in $files; do echo "$name $file"; done
@@ -59,13 +91,29 @@ collect() {
     local deps=$1 licenses=$2/share/licenses name file source
     while read -r name file; do
         source=$deps/dep_$name-prefix/src/dep_$name/$file
-        [ -e "$source" ] || continue
+        [ -s "$source" ] || { missing "$name/$file, expected at $source"; continue; }
         mkdir -p "$(dirname "$licenses/$name/$file")"
         cp "$source" "$licenses/$name/$file"
     done < <(list)
+    for source in "$deps"/dep_*-prefix; do
+        name=${source##*/dep_}
+        name=${name%-prefix}
+        list | grep "^$name " > /dev/null || missing "$name, a dependency that this script doesn't list"
+    done
+    return $bad
 }
 
-check() { :; }
+check() {
+    local licenses=$1/share/licenses name file
+    while read -r name file; do
+        [ -s "$licenses/$name/$file" ] || missing "$name/$file in $licenses"
+    done < <(list)
+    for file in $core_licenses; do
+        [ -s "$licenses/$file" ] || missing "$file in $licenses"
+    done
+    [ $bad = 1 ] || echo "all licenses are in $licenses"
+    return $bad
+}
 
 case "${1:-}:$#" in
     list:1) list ;;
