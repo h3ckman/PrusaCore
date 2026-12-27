@@ -197,7 +197,10 @@ void slice_cube(const Preset::SelectedPreset& selected, const std::string& path)
     if (!callbacks.result) throw std::runtime_error("slicing gave no result");
 
     const std::string& gcode = callbacks.result->const_gcode()->str();
-    std::ofstream(path, std::ios::binary) << gcode;
+    std::ofstream file(path, std::ios::binary);
+    file << gcode;
+    file.close();
+    if (!file) throw std::runtime_error("can't write " + path);
     std::printf("%s: %zu bytes, %zu lines\n", path.c_str(), gcode.size(), callbacks.result->const_gcode()->size());
 }
 
