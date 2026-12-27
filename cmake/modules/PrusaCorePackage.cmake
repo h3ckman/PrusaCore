@@ -81,7 +81,7 @@ foreach (_pair IN LISTS _core_headers)
         continue()
     endif ()
     install(DIRECTORY "${_folder}/" DESTINATION "${_core_include}/${_path}"
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp" PATTERN "*.inl" PATTERN "*.ipp" ${_only})
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp" PATTERN "*.inl" PATTERN "*.ipp" PATTERN ".*" EXCLUDE ${_only})
 endforeach ()
 
 # The modules that find the dependencies the way this build did.
@@ -100,9 +100,10 @@ install(FILES "${PROJECT_BINARY_DIR}/PrusaCoreConfig.cmake" "${PROJECT_BINARY_DI
     DESTINATION ${_core_cmake})
 
 # Prusa's profiles, without the pictures and bed models of the app, and ours. Ours aren't in
-# resources/, because the app installs and loads everything there.
+# resources/, because the app installs and loads everything there. Hidden files, such as Finder's
+# .DS_Store, stay out here and above.
 install(DIRECTORY resources/presets/prusa-research-fff tools/creality/presets/prusacore
-    DESTINATION ${_core_data}/presets PATTERN "assets" EXCLUDE)
+    DESTINATION ${_core_data}/presets PATTERN "assets" EXCLUDE PATTERN ".*" EXCLUDE)
 
 install(FILES LICENSE AUTHORS.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/PrusaSlicer)
 # For bundled_deps/ without a license file, and for other people's code in PrusaSlicer's files.
