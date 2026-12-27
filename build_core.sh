@@ -13,7 +13,8 @@
 #                                  destdir/usr/local with their licenses
 #   <build root>/<slice>/core      the build of the core (PRUSA_CORE_ONLY)
 #   <build root>/<slice>/package   the result: the dependencies and the core, checked for
-#                                  their platform, their licenses and paths of this Mac
+#                                  their platform and processor, their licenses, and paths
+#                                  of this Mac
 # -a also packs it as <build root>/PrusaCore-<version>-<platform>-<slice>.tar.xz.
 #
 # Adding a platform is a case in platform_slices and slice_args below and, when its
@@ -128,7 +129,7 @@ fail_if_code() {
 
 # Joins the dependencies and the core into one folder, and checks it.
 make_package() {
-    local prefix="$1" core="$2" package="$3" found
+    local prefix="$1" core="$2" package="$3"
     mkdir "$package"
     # heatshrink's CMake files name its program. The other programs, and the files for other
     # build tools, only name folders of this Mac.
@@ -141,9 +142,7 @@ make_package() {
     "$PROJECT_DIR/tools/collect_licenses.sh" check "$package"
     # It has Apple's names, but for the Mac's.
     "$PROJECT_DIR/tools/check_platform.sh" "${SDK/macosx/macos}" "$MIN_OS" "$package"
-    # In the libraries too: a path in an error message names the user who built them.
-    found="$(LC_ALL=C grep -rlaF -e /Applications/ -e /Users/ -e "$PROJECT_DIR/" -e "$BUILD_ROOT/" "$package" || true)"
-    [[ -z "$found" ]] || fail "these files name folders of this Mac:"$'\n'"$found"
+    "$PROJECT_DIR/tools/check_paths.sh" "$package" "$PROJECT_DIR" "$BUILD_ROOT"
     # igl/ply.h has terms of its own: "do not sell the software".
     fail_if_code "$package" 3igl3ply "igl::ply"
     # Its source, https://www.lemoda.net/c/write-png/, says "All rights reserved".

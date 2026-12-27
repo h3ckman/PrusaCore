@@ -1,13 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Checks that every library below the given folders was built for one Apple platform. A
-# dependency that misses its iOS settings builds for the Mac without an error.
+# Checks that every library below the given folders was built for one Apple platform and for
+# arm64 alone. A dependency that misses its iOS settings builds for the Mac without an error.
 #
 #   tools/check_platform.sh macos|iphoneos|iphonesimulator <minimum version> <folder>...
 #
 # Reads LC_BUILD_VERSION of every object in every .a, .o and .dylib. The platform numbers are
-# those of Apple's mach-o/loader.h.
+# those of Apple's mach-o/loader.h. lipo names the processors.
 set -euo pipefail
 
 usage() { echo "usage: $0 macos|iphoneos|iphonesimulator <minimum version> <folder>..." >&2; exit 2; }
@@ -49,6 +49,8 @@ while IFS= read -r file; do
             if (none) print none " objects name no platform"
             for (w in wrong) print wrong[w] " objects have " w
         }')
+    processors=$(lipo -archs "$file" | xargs)
+    [ "$processors" = arm64 ] || found+="${found:+$'\n'}it is for $processors"
     if [ -n "$found" ]; then
         bad=$((bad + 1))
         printf '%s: %s\n' "$file" "$(printf '%s' "$found" | tr '\n' ',')" >&2
@@ -56,7 +58,7 @@ while IFS= read -r file; do
 done < "$list"
 
 if [ "$bad" -gt 0 ]; then
-    echo "error: $bad of $total libraries are not built for $name (platform $want, minimum $min)" >&2
+    echo "error: $bad of $total libraries are not built for $name (platform $want, minimum $min, arm64)" >&2
     exit 1
 fi
-echo "$total libraries, all built for $name (platform $want, minimum $min)"
+echo "$total libraries, all built for $name (platform $want, minimum $min, arm64)"
