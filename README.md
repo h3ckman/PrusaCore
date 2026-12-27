@@ -60,7 +60,7 @@ Then, in a clone of this repo:
 
 The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 28 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
 
-The package is checked at the end. The build stops if a library is for the wrong platform, if a license is missing, or if a text file names a folder of your Mac. The libraries themselves still hold the paths of their source files, for error messages.
+The package is checked at the end. The build stops if a library is for the wrong platform, if a license is missing, or if a file names a folder of your Mac.
 
 To build the PrusaSlicer app instead, see [PrusaSlicer's own guide](doc/Build.md).
 

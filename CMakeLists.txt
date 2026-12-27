@@ -87,6 +87,9 @@ if (PRUSA_CORE_ONLY)
     set(CMAKE_DISABLE_FIND_PACKAGE_Doxygen ON)
     # Nothing that only this machine has. An installed libigl would replace the bundled one.
     set(CMAKE_IGNORE_PREFIX_PATH "/opt/homebrew;/usr/local;/opt/local")
+    # The libraries keep paths of their source files for error messages: without this Mac's folders.
+    set(PRUSA_CORE_HIDDEN_FOLDERS ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR} ${CMAKE_PREFIX_PATH})
+    include(cmake/shorten-paths.cmake)
 endif ()
 
 set(SLIC3R_YAML ryml CACHE STRING "YAML library to use (allowed: libfyaml, yaml-cpp, ryml)")

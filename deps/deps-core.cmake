@@ -31,6 +31,12 @@ list(APPEND DEP_CMAKE_OPTS
     "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
 )
 
+# The libraries keep paths of their source files for error messages: without this Mac's folders.
+list(APPEND DEP_CMAKE_OPTS
+    "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=${CMAKE_CURRENT_LIST_DIR}/../cmake/shorten-paths.cmake"
+    "-DPRUSA_CORE_HIDDEN_FOLDERS=${CMAKE_CURRENT_BINARY_DIR}"
+)
+
 # For the recipes that call make themselves (GMP, MPFR): as many jobs as the other packages get.
 set(DEP_CORE_MAKE_JOBS "${DEP_MAX_THREADS}")
 if (NOT DEP_CORE_MAKE_JOBS)
