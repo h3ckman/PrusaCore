@@ -22,6 +22,7 @@ except for the regular expression (4).
    https://www.lemoda.net/c/write-png/
    Terms: "Copyright © Ben Bullock 2009-2026. All rights reserved." The site's disclaimer says its
    programs come without warranty: https://www.lemoda.net/disclaimer.html
+   The slicing core's libraries are built without this code.
 
 4. The regular expression in write_json_with_post_process() in
    src/libslic3r/src/libslic3r/Utils/JsonUtils.cpp
