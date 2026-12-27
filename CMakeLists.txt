@@ -69,6 +69,26 @@ else ()
     message(STATUS "Disabling sentry")
 endif ()
 
+# The slicing core alone: libslic3r and the libraries below it, for other programs to link. No
+# interface, scripting, networking or tests. Build deps/ with DEPS_CORE_ONLY to match. Always on
+# for iOS.
+option(PRUSA_CORE_ONLY "Build only the slicing core (libslic3r)" OFF)
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(PRUSA_CORE_ONLY ON CACHE BOOL "" FORCE)
+endif ()
+if (PRUSA_CORE_ONLY)
+    set(SLIC3R_STATIC ON CACHE BOOL "" FORCE)
+    set(SLIC3R_GUI OFF CACHE BOOL "" FORCE)
+    set(SLIC3R_ENABLE_WEBKIT OFF CACHE BOOL "" FORCE)
+    set(SLIC3R_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(SLIC3R_ENABLE_FORMAT_STEP OFF CACHE BOOL "" FORCE)
+    set(SLIC3R_RELEASE_DEBUG_SYMBOLS OFF CACHE BOOL "" FORCE)
+    # With Doxygen on the machine, configuring writes a doc/doxy folder into the source.
+    set(CMAKE_DISABLE_FIND_PACKAGE_Doxygen ON)
+    # Nothing that only this machine has. An installed libigl would replace the bundled one.
+    set(CMAKE_IGNORE_PREFIX_PATH "/opt/homebrew;/usr/local;/opt/local")
+endif ()
+
 set(SLIC3R_YAML ryml CACHE STRING "YAML library to use (allowed: libfyaml, yaml-cpp, ryml)")
 option(SLIC3R_DEBUG_PRESET_CACHE "In Debug build cache loading of preset bundle" ON)
 
@@ -92,6 +112,7 @@ if (SLIC3R_STATIC)
 endif ()
 set(SLIC3R_RESOURCES_DIR ${CMAKE_SOURCE_DIR}/resources)
 
+if (NOT PRUSA_CORE_ONLY)
 # The material database is downloaded by the deps build (deps/+matdb) and installed
 # into <deps prefix>/share/matdb. Copy it into the resources dir so the install step
 # and the application pick it up like any other resource.
@@ -109,6 +130,7 @@ if (NOT SLIC3R_MATDB_DIR)
 endif ()
 file(REMOVE_RECURSE "${SLIC3R_RESOURCES_DIR}/matdb")
 file(COPY "${SLIC3R_MATDB_DIR}" DESTINATION "${SLIC3R_RESOURCES_DIR}")
+endif () # NOT PRUSA_CORE_ONLY
 
 include("version.inc")
 # Last year of the copyright notices, it is the year in which the build was configured
@@ -131,6 +153,10 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 if (APPLE)
     set(CMAKE_FIND_FRAMEWORK LAST)
     set(CMAKE_FIND_APPBUNDLE LAST)
+    # CMake leaves the processor's name empty for iOS.
+    if (PRUSA_CORE_ONLY AND CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_SYSTEM_PROCESSOR)
+        set(CMAKE_SYSTEM_PROCESSOR "${CMAKE_OSX_ARCHITECTURES}")
+    endif ()
     list(FIND CMAKE_OSX_ARCHITECTURES ${CMAKE_SYSTEM_PROCESSOR} _arch_idx)
     if (CMAKE_OSX_ARCHITECTURES AND _arch_idx LESS 0)
         message("Detected cross compilation setup. Tests and encoding checks are forcedly disabled!")
@@ -293,6 +319,8 @@ include(DoxygenTarget)
 include(LuaDocsTarget)
 include(Sanitizers)
 
+# A library built with link-time optimization only links with the very same compiler.
+if (NOT PRUSA_CORE_ONLY)
 if (NOT SLIC3R_ASAN AND NOT SLIC3R_UBSAN)
     include(CheckIPOSupported)
     check_ipo_supported(RESULT _ipo_supported OUTPUT _ipo_output LANGUAGES CXX C)
@@ -305,8 +333,9 @@ if (NOT SLIC3R_ASAN AND NOT SLIC3R_UBSAN)
 endif()
 
 include(Localization)
+endif () # NOT PRUSA_CORE_ONLY
 
-if (SLIC3R_STATIC)
+if (SLIC3R_STATIC AND NOT PRUSA_CORE_ONLY)
     if (APPLE OR UNIX)
         message(STATUS " [STATIC-FIX] Forcing Custom Static Dependencies...")
 

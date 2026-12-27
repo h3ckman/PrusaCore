@@ -448,8 +448,12 @@ target_include_directories(libslic3r PRIVATE src)
 
 find_package(JPEG REQUIRED)
 
+if (NOT PRUSA_CORE_ONLY)
+    set(_libslic3r_expat libexpat)
+endif ()
+
 target_link_libraries(libslic3r PRIVATE
-    libexpat
+    ${_libslic3r_expat}
     qhull
     TBB::tbb
     TBB::tbbmalloc
@@ -487,7 +491,10 @@ target_link_libraries(libslic3r PUBLIC
     slic3r-biz-parser
 )
 
-if (APPLE)
+if (PRUSA_CORE_ONLY)
+    # The SLA code uses NLopt, which otherwise comes along with libnest2d.
+    target_link_libraries(libslic3r PUBLIC NLopt::nlopt)
+elseif (APPLE)
     # TODO: we need to fix notarization with the separate shared library
     target_link_libraries(libslic3r PUBLIC OCCTWrapper)
 endif ()

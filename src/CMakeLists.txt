@@ -9,6 +9,14 @@ if(SLIC3R_BUILD_TESTS)
     list(APPEND CATCH_ALL_ARGS ${CATCH_EXTRA_ARGS})
 endif()
 
+if (PRUSA_CORE_ONLY)
+    foreach (_core_lib slic3r-base slic3r-domain slic3r-biz-algorithms slic3r-biz-cgal-algorithms
+            slic3r-biz-parser slic3r-gcode-reader libpgcode slic3r-jthread libslic3r)
+        add_subdirectory(${_core_lib})
+    endforeach ()
+    return()
+endif ()
+
 add_subdirectory(slic3r-base)
 add_subdirectory(slic3r-domain)
 add_subdirectory(slic3r-biz-algorithms)
