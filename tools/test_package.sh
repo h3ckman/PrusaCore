@@ -104,17 +104,17 @@ cases() {
 Boost|first|-DBoost_DIR=@/lib/cmake/$boost
 PNG|first|-DPNG_PNG_INCLUDE_DIR=@/include -DPNG_LIBRARY_RELEASE=@/lib/libpng.a
 JPEG|first|-DJPEG_INCLUDE_DIR=@/include -DJPEG_LIBRARY_RELEASE=@/lib/libjpeg.a
-libgmp|first|-DGMP_INCLUDE_DIR=@/include -DGMP_LIBRARIES=@/lib/libgmp.a
-libmpfr|first|-DMPFR_INCLUDE_DIR=@/include -DMPFR_LIBRARIES=@/lib/libmpfr.a
+GMP|first|-DGMP_INCLUDE_DIR=@/include -DGMP_LIBRARIES=@/lib/libgmp.a
+MPFR|first|-DMPFR_INCLUDE_DIR=@/include -DMPFR_LIBRARIES=@/lib/libmpfr.a
 zstd|first|-Dzstd_DIR=@/lib/cmake/zstd
 Boost|lost|lib/cmake/$boost
 PNG|lost|lib/libpng.a lib/libpng16.a include/png.h
 JPEG|lost|lib/libjpeg.a include/jpeglib.h
-libgmp|lost|lib/libgmp.a include/gmp.h
-libmpfr|lost|lib/libmpfr.a include/mpfr.h
+GMP|lost|lib/libgmp.a include/gmp.h
+MPFR|lost|lib/libmpfr.a include/mpfr.h
 zstd|lost|lib/cmake/zstd
+libnlopt|lost|lib/libnlopt.a
 Blosc|first|-DBlosc_INCLUDE_DIR=@/include -DBlosc_LIBRARY_RELEASE=@/lib/libblosc.a
-libnlopt|first|-DNLopt_LIBS=@/lib/libnlopt.a
 OpenVDB|first|-DOpenVDB_INCLUDE_DIR=@/include -DOpenVDB_openvdb_INCLUDE_DIR=@/include -DOpenVDB_openvdb_LIBRARY=@/lib/libopenvdb.a
 CGAL|first|-DCGAL_DIR=@/lib/cmake/CGAL
 Eigen3|first|-DEigen3_DIR=@/share/eigen3/cmake
