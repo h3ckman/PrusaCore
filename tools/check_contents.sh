@@ -12,10 +12,23 @@
 # - libdwarf. Its dwarf_macho_loader.h is under the Apple Public Source License 2.0, which the GPL
 #   doesn't go with: https://www.gnu.org/licenses/license-list.html#apsl2
 # - Any other file under that license.
+#
+# What it can't read stops it too.
 set -euo pipefail
 [ $# = 1 ] || { echo "usage: $0 <package>" >&2; exit 2; }
 package=$1
 failed=0
+# Plain bytes: many times as fast on the libraries' symbols.
+export LC_ALL=C
+
+files=$(find "$package" -type f)
+libraries=$(grep '\.a$' <<< "$files") || { echo "error: no library in $package" >&2; exit 1; }
+# Lines of "<library>: <address and symbol>".
+symbols=$(while IFS= read -r library; do
+    # Some objects have no symbols, and nm says so.
+    xcrun nm "$library" 2>/dev/null | sed "s|^|$library: |" ||
+        { echo "error: nm can't read $library" >&2; exit 1; }
+done <<< "$libraries")
 
 # stop <what> <files>
 stop() {
@@ -26,22 +39,18 @@ stop() {
 }
 
 # with_code <part of a symbol>: the libraries that define it or call it.
-with_code() {
-    local library symbols
-    while IFS= read -r library; do
-        # Some objects have no symbols, and nm says so.
-        symbols=$(xcrun nm "$library" 2>/dev/null)
-        if grep -q -e "$1" <<< "$symbols"; then echo "$library"; fi
-    done < <(find "$package" -name '*.a')
-}
+with_code() { sed -n "s|^\(.*\.a\): .*$1.*|\1|p" <<< "$symbols" | sort -u; }
 
 stop "code of igl::ply" "$(with_code 3igl3ply)"
 stop "PrusaSlicer's PNG writer" "$(with_code write_rgb_or_gray_to_file)"
 # C symbols start with "_". cpptrace has C++ ones with "dwarf" in them.
 stop "code of libdwarf" "$(with_code ' _dwarf_')"
-stop "a part of libdwarf" "$(find "$package" -iname '*libdwarf*')"
+stop "a part of libdwarf" "$(grep -i 'libdwarf[^/]*$' <<< "$files" || true)"
 
 # The words may run over the end of a line in a comment.
-stop "terms of the Apple Public Source License" "$(find "$package" -type f ! -name '*.a' -exec perl -0777 -ne \
-    'print "$ARGV\n" if /Apple[\s*\/#]+Public[\s*\/#]+Source[\s*\/#]+Licen[sc]e|\bAPSL\b/' {} +)"
+apple=$(find "$package" -type f ! -name '*.a' -exec perl -0777 -e 'for (@ARGV) {
+    open(my $file, "<", $_) or die "error: can\x27t read $_: $!\n";
+    print "$_\n" if <$file> =~ /Apple[\s*\/#]+Public[\s*\/#]+Source[\s*\/#]+Licen[sc]e|\bAPSL\b/;
+}' {} +)
+stop "terms of the Apple Public Source License" "$apple"
 exit $failed
