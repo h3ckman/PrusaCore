@@ -30,7 +30,7 @@ spdlog | spdlog contributors (MIT) | * | The same project under the same license
 PrusaSlicer | alec jacobson (no terms) | */AABBTreeIndirect.hpp | Named in libigl.txt, with this file.
 PrusaSlicer | from: http://cpansearch.perl.org/src/KRYDE/* | */FillPlanePath.cpp | Named in prusaslicer-math-planepath.txt.
 PrusaSlicer | from: https://github.com/SRombauts/shared_ptr/* | */clonable_ptr.hpp | Named in prusaslicer-clonable-ptr.txt.
-PrusaSlicer | from: https://github.com/Ultimaker/CuraEngine/* | */FillAdaptive.hpp | Named in prusaslicer-curaengine.txt.
+PrusaSlicer | from: https://github.com/Ultimaker/CuraEngine/* | */FillAdaptive.hpp | It says that it was "inspired by" Cura's, not that code was taken.
 PrusaSlicer | from: https://github.com/juj/MathGeoLib/* | */FillAdaptive.cpp | Named in prusaslicer-mathgeolib.txt.
 PrusaSlicer | from: https://playfulprogramming.blogspot.com/* | */MutablePriorityQueue.hpp | Named in prusaslicer-boost-licensed.txt.
 PrusaSlicer | from: https://stackoverflow.com/questions/2855741/* | */JsonUtils.cpp | The fourth entry of prusaslicer-web-pages.txt.
