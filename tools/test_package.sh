@@ -3,6 +3,7 @@
 #
 # Uses a macOS package the way another project does: tools/test_package.sh <unpacked package>
 #
+# - The package holds no hidden files, such as Finder's .DS_Store.
 # - Builds tests/core against it, and slices a cube for each vendor.
 # - find_package(PrusaCore) has to stop when one of these libraries comes from outside the
 #   package, because the project found it first or because the package lost its own.
@@ -13,6 +14,15 @@ package=$(cd "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 failed=0
+
+# Boost has an empty .gitkeep of its own.
+hidden=$(cd "$package" && find . -name '.?*' ! -path ./include/boost/headers/.gitkeep)
+if [ -z "$hidden" ]; then
+    echo "ok: holds no hidden files"
+else
+    printf 'FAILED: the package holds hidden files:\n%s\n' "$hidden"
+    failed=1
+fi
 
 configure() { cmake -S "$project" -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Release "${@:2}" 2>&1; }
 
