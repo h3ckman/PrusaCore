@@ -17,6 +17,7 @@ if (PRUSA_CORE_ONLY)
     # Ours: profiles and STL files, and the program that checks the core.
     add_subdirectory(prusa-core-profiles)
     add_subdirectory(../tests/core tests-core)
+    add_subdirectory(../tools/creality tools-creality)
     return()
 endif ()
 

@@ -96,12 +96,8 @@ Preset::SelectedPreset select(
         .material_matdb_uuids = Preset::MatDbUuids(1),
         .macro_overrides = Domain::MacroOverridesMapFDM{},
     };
-    // A vendor need not have settings that belong to one tool. Those of the print apply then.
-    selected.tools.push_back(
-        print.tools.empty() || print.tools.front().empty()
-            ? Biz::Preset::PresetEvaluator::tool_print_placeholder(print.preset, printer.hardware)
-            : print.tools.front().front().preset
-    );
+    if (print.tools.empty() || print.tools.front().empty()) throw std::runtime_error("no tool profile fits this print setting");
+    selected.tools.push_back(print.tools.front().front().preset);
     auto& material = selected.hw_config.materials[Preset::MaterialIterator::from_slot_index(selected.hw_config, 0).address()];
     Preset::override_features(material.features, filament.preset.features);
     material.id = filament.preset.id;

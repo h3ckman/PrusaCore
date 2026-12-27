@@ -62,11 +62,16 @@ class Compare(unittest.TestCase):
         self.assertIn("new_option", problems[0])
 
     def test_a_setting_that_vanished_as_expected_passes(self):
-        _, problems = self.compare({"new_option": "1"}, report(print={}), dropped={"new_option": "3.0 has none"})
+        _, problems = self.compare({"new_option": "1"}, report(print={}), dropped={"new_option": (None, "3.0 has none")})
         self.assertEqual(problems, [])
 
+    def test_a_loss_that_is_only_fine_for_one_value_fails_for_others(self):
+        dropped = {"top_fan_speed": ("0", "off either way")}
+        self.assertEqual(self.compare({"top_fan_speed": "0"}, report(filament={}), dropped=dropped)[1], [])
+        self.assertEqual(len(self.compare({"top_fan_speed": "50"}, report(filament={}), dropped=dropped)[1]), 1)
+
     def test_an_expected_loss_that_came_through_fails(self):
-        _, problems = self.compare({"a": "1"}, report(print={"a": 1}), dropped={"a": "3.0 has none"})
+        _, problems = self.compare({"a": "1"}, report(print={"a": 1}), dropped={"a": (None, "3.0 has none")})
         self.assertEqual(len(problems), 1)
 
     def test_a_changed_value_fails(self):
@@ -89,6 +94,23 @@ class Compare(unittest.TestCase):
     def test_percent_and_number_differ(self):
         _, problems = self.compare({"infill_overlap": "23%"}, report(print={"infill_overlap": {"value": 23, "is_percent": False}}))
         self.assertEqual(len(problems), 1)
+
+
+class Defaults(unittest.TestCase):
+    changed = {"print": {"brim_type": {"2.x": "outer_only", "3.0": "no_brim"}}, "printer": {}}
+
+    def test_a_default_that_changed_fails_unless_it_is_listed(self):
+        self.assertEqual(len(convert.changed_defaults({}, self.changed, {})), 1)
+        self.assertEqual(convert.changed_defaults({}, self.changed, {"brim_type": "why"}), [])
+
+    def test_a_setting_that_the_source_has_does_not_need_its_default(self):
+        self.assertEqual(convert.changed_defaults({"brim_type": "outer_only"}, self.changed, {}), [])
+
+
+class Unreadable(unittest.TestCase):
+    def test_text_that_reads_as_a_number_is_found(self):
+        values = {"printer_variant": "0.4", "retract_speed": 40.0, "notes": "", "printer_model": "ENDER3PRO"}
+        self.assertEqual(convert.unreadable(values), ["printer_variant"])
 
 
 if __name__ == "__main__":
