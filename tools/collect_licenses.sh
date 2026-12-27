@@ -72,6 +72,7 @@ prusaslicer-mathgeolib.txt
 prusaslicer-mesh-simplification.txt
 prusaslicer-ray-triangle.txt
 prusaslicer-smallvcm.txt
+prusaslicer-web-pages.txt
 qoi.txt
 semver.txt
 stb_dxt.txt
