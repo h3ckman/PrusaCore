@@ -35,3 +35,7 @@ set(DEP_CORE_MAKE_JOBS "${DEP_MAX_THREADS}")
 if (NOT DEP_CORE_MAKE_JOBS)
     ProcessorCount(DEP_CORE_MAKE_JOBS)
 endif ()
+
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    include(${CMAKE_CURRENT_LIST_DIR}/deps-ios.cmake)
+endif ()

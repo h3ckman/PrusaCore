@@ -32,8 +32,11 @@ add_definitions("-D_WIN32_WINNT=0x0601")
 option(BUILD_SHARED_LIBS "Build shared libraries instead of static (experimental)" OFF)
 
 # Only what the slicing core links: no GUI, networking, scripting or test libraries.
-# Matches the main project's PRUSA_CORE_ONLY.
+# Matches the main project's PRUSA_CORE_ONLY. Always on for iOS.
 option(DEPS_CORE_ONLY "Build only the dependencies of the slicing core (libslic3r)" OFF)
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(DEPS_CORE_ONLY ON CACHE BOOL "" FORCE)
+endif ()
 
 # List libraries to be excluded from build
 set(${PROJECT_NAME}_PACKAGE_EXCLUDES "" CACHE STRING "Exclude packages matching this regex pattern")

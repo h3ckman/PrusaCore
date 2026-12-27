@@ -21,12 +21,18 @@ endif ()
 #         -DLibBGCode_Deps_DEP_INSTALL_PREFIX=${${PROJECT_NAME}_DEP_INSTALL_PREFIX}
 # )
 
+set(_libbgcode_find_root -DCMAKE_FIND_ROOT_PATH=/)
+if (DEPS_CORE_ONLY)
+    # With the whole disk as its root, a build for iOS finds the Mac's libraries.
+    set(_libbgcode_find_root "")
+endif ()
+
 add_cmake_project(LibBGCode
     ${_source_dir_line}
     CMAKE_ARGS
         -DLibBGCode_BUILD_TESTS:BOOL=OFF
         -DLibBGCode_BUILD_CMD_TOOL:BOOL=OFF
-        -DCMAKE_FIND_ROOT_PATH=/
+        ${_libbgcode_find_root}
 )
 
 # set(DEP_LibBGCode_deps_DEPENDS ZLIB Boost)
