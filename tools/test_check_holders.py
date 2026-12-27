@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests of check_holders.py: python3 tools/test_check_holders.py"""
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -129,6 +130,13 @@ class List(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "holders.txt:2"):
                 check_holders.read_list(path)
         self.assertTrue(check_holders.read_list(check_holders.LIST))
+
+    def test_a_text_that_a_reason_points_to_names_the_file(self):
+        texts = check_holders.LIST.parent.parent / "licenses"
+        for entry in check_holders.read_list(check_holders.LIST):
+            text = re.match(r"Named in (\S+\.txt)", entry[3])
+            if text:
+                self.assertIn(pathlib.Path(entry[2]).name, (texts / text[1]).read_text(), entry)
 
 
 if __name__ == "__main__":

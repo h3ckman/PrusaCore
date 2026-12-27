@@ -45,5 +45,24 @@ expect "stops at a file of libdwarf" 1 "libdwarf.h" header
 package apple 'int answer() { return 42; }'
 printf '/*\n * This file contains Original Code as defined in the Apple Public\n * Source License Version 2.0\n */\n' > "$work/apple/include/loader.h"
 expect "stops at a file under Apple's license" 1 "loader.h" apple
+package solvers 'int answer() { return 42; }'
+mkdir -p "$work/solvers/include/eigen3/unsupported/Eigen/src/IterativeSolvers"
+expect "stops at Eigen's iterative solvers" 1 "src/IterativeSolvers" solvers
+
+# It must not pass what it couldn't check.
+expect "stops when there is no package" 1 "no-package" no-package
+mkdir "$work/empty"
+expect "stops at an empty package" 1 "no library" empty
+package unreadable 'int answer() { return 42; }'
+echo 'int answer();' > "$work/unreadable/include/answer.h"
+chmod 000 "$work/unreadable/include/answer.h"
+expect "stops at a file that it can't read" 1 "answer.h" unreadable
+package closed 'int answer() { return 42; }'
+chmod 000 "$work/closed/include"
+expect "stops at a folder that it can't read" 1 "closed/include" closed
+chmod 700 "$work/closed/include"
+package broken 'int answer() { return 42; }'
+echo "not a library" > "$work/broken/lib/libbroken.a"
+expect "stops at a library that nm can't read" 1 "libbroken.a" broken
 
 exit $failed
