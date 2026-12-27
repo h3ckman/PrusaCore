@@ -124,10 +124,12 @@ done
 make_package() {
     local prefix="$1" core="$2" package="$3"
     mkdir "$package"
+    # Eigen's iterative solvers need a license file that Eigen doesn't have, and nothing uses them.
     # heatshrink's CMake files name its program. The other programs, and the files for other
     # build tools, only name folders of this Mac.
     rsync -a --include=/bin/heatshrink --exclude='/bin/*' --exclude='*.la' \
         --exclude=/lib/pkgconfig --exclude=/share/pkgconfig --exclude=/share/man --exclude=/share/info \
+        --exclude='/include/eigen3/unsupported/**/IterativeSolvers' \
         "$prefix/" "$package/"
     cmake -DPREFIX="$package" -P "$PROJECT_DIR/cmake/relocate-prefix.cmake"
     cmake --install "$core" --prefix "$package" >/dev/null

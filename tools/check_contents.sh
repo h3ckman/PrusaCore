@@ -12,6 +12,8 @@
 # - libdwarf. Its dwarf_macho_loader.h is under the Apple Public Source License 2.0, which the GPL
 #   doesn't go with: https://www.gnu.org/licenses/license-list.html#apsl2
 # - Any other file under that license.
+# - Eigen's unsupported/Eigen/IterativeSolvers. Its IterationController.h says that the LICENSE file
+#   of the Iterative Template Library has to come with the code, and Eigen doesn't have that file.
 #
 # What it can't read stops it too.
 set -euo pipefail
@@ -46,6 +48,7 @@ stop "PrusaSlicer's PNG writer" "$(with_code write_rgb_or_gray_to_file)"
 # C symbols start with "_". cpptrace has C++ ones with "dwarf" in them.
 stop "code of libdwarf" "$(with_code ' _dwarf_')"
 stop "a part of libdwarf" "$(grep -i 'libdwarf[^/]*$' <<< "$files" || true)"
+stop "Eigen's iterative solvers" "$(find "$package" -path '*/unsupported/Eigen/*' -name IterativeSolvers)"
 
 # The words may run over the end of a line in a comment.
 apple=$(find "$package" -type f ! -name '*.a' -exec perl -0777 -e 'for (@ARGV) {
