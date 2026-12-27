@@ -60,7 +60,7 @@ DROPPED = {
     "max_print_speed": (None, "only for automatic speeds, which 3.0 doesn't have and the source doesn't use"),
     "max_volumetric_speed": ("0", "3.0 limits the flow per filament, and this sets no limit"),
     "external_fill_pattern": (None, "the reader of 2.x files skips this old name, so the default patterns apply"),
-    "top_fan_speed": ("0", "nothing reads it, and the filament's other fan speeds are 0 too"),
+    "top_fan_speed": ("0", "nothing reads it, and only ABS has it, whose fan runs on bridges alone, at 30%"),
 }
 # Settings that may change: from, to, why.
 CHANGED = {

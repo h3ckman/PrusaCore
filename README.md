@@ -21,7 +21,7 @@ A release `core-v<version>-r<n>` is PrusaSlicer's tag `version_<version>` plus o
 
 [Each release](https://github.com/h3ckman/PrusaCore/releases) has one archive per platform, with its SHA-256 beside it: `PrusaCore-<version>-ios-device.tar.xz`, `…-ios-simulator.tar.xz` and `…-macos-arm64.tar.xz`. All are for arm64, from iOS 17 and macOS 14, and every library in them is static.
 
-Unpack one anywhere. It has every library it needs, and stops with an error if your project uses Boost, libpng, libjpeg, GMP, MPFR or zstd from somewhere else, such as Homebrew. Then, in CMake:
+Unpack one anywhere. It has every library it needs, and stops with an error if your project takes one of them from somewhere else, such as Homebrew. Only zlib, bzip2 and iconv come from the system. Then, in CMake:
 
 ```cmake
 find_package(PrusaCore CONFIG REQUIRED)
@@ -58,9 +58,9 @@ Then, in a clone of this repo:
 ./build_core.sh -P ios -a -o ../prusa-core-build
 ```
 
-The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 28 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
+The first command builds one slice, `arm64`. The second builds two, `device` and `simulator`; `-p simulator` picks one. Each ends in `../prusa-core-build/<slice>/package`, and `-a` also packs it as an archive. The script downloads the source of 27 libraries the first time, about 340 MB. `./build_core.sh -h` lists the options.
 
-The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, or if a file names a folder of your Mac. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core` and slices a cube.
+The package is checked at the end. The build stops if a library is for the wrong platform or processor, if a license is missing, if a file names a folder of your Mac, or if code is in it that PrusaCore may not pass on. `tools/test_package.sh <unpacked archive>` then uses a macOS archive the way your project would: it builds `tests/core` and slices a cube.
 
 To build the PrusaSlicer app instead, see [PrusaSlicer's own guide](doc/Build.md).
 

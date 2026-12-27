@@ -13,7 +13,7 @@
 #
 # Dependency cache: each slice's dependencies (Boost, TBB, CGAL and the others; most of the
 # time a slice takes) are cached as an installed prefix, with their licenses, keyed on deps/,
-# the scripts that make it, the runner image and the Xcode version. A tag run can only restore
+# cmake/modules/, the scripts that make it, the runner image and the Xcode version. A tag run can only restore
 # caches saved on the default branch (GitHub scopes a cache to its ref), so manual runs build
 # and save it, and tags only restore it. GitHub deletes a cache that no run used for a week; a
 # later release then builds the dependencies again.
@@ -74,16 +74,17 @@ jobs:
 
       - name: Test the checks and the converted profiles
         run: |
-          for test in collect_licenses check_platform check_paths check_release_tag; do
+          for test in collect_licenses check_platform check_paths check_contents check_release_tag; do
             echo "::group::$test"; "tools/test_$test.sh"; echo "::endgroup::"
           done
+          python3 tools/test_check_holders.py
           python3 tools/creality/test_convert.py
 
       - name: Key the dependency cache
         id: deps
         run: |
           xcode=$(xcodebuild -version | tr '\n' ' ' | shasum | cut -c1-12)
-          echo "key=core-deps-${{ matrix.platform }}-${{ matrix.slice }}-${ImageOS}-xcode${xcode}-${{ hashFiles('deps/**', 'cmake/modules/AddCMakeProject.cmake', 'cmake/shorten-paths.cmake', 'build_core.sh', 'tools/collect_licenses.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=core-deps-${{ matrix.platform }}-${{ matrix.slice }}-${ImageOS}-xcode${xcode}-${{ hashFiles('deps/**', 'cmake/modules/**', 'cmake/shorten-paths.cmake', 'build_core.sh', 'tools/collect_licenses.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the dependencies
         id: restore
@@ -104,16 +105,18 @@ jobs:
           path: ${{ runner.temp }}/core/${{ matrix.slice }}/deps/destdir/usr/local
           key: ${{ steps.deps.outputs.key }}
 
-      # Checks the package too: its licenses, the platform and processor of every library, and paths.
+      # Checks the package too: its licenses, the platform and processor of every library, paths, and code that may
+      # not be in it.
       - name: Build the slicing core and pack
         run: ./build_core.sh -P ${{ matrix.platform }} -p ${{ matrix.slice }} -s -a -o "$RUNNER_TEMP/core"
 
       # What counts is the archive that people download, not the folder it was made from.
-      - name: Unpack the archive and check its licenses
+      - name: Unpack the archive and check its licenses and contents
         run: |
           mkdir "$RUNNER_TEMP/unpacked"
           tar -C "$RUNNER_TEMP/unpacked" -xJf "$RUNNER_TEMP"/core/PrusaCore-*.tar.xz
           tools/collect_licenses.sh check "$RUNNER_TEMP/unpacked"
+          tools/check_contents.sh "$RUNNER_TEMP/unpacked"
           for d in Boost CGAL Eigen GMP MPFR OpenVDB PrusaSlicer Qhull TBB; do
             [[ -d "$RUNNER_TEMP/unpacked/share/licenses/$d" ]] || { echo "::error::No license for $d in the archive"; exit 1; }
           done
