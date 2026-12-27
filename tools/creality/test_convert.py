@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Tests of the comparison in convert.py: python3 tools/creality/test_convert.py"""
+"""Tests of convert.py and of the profiles it made: python3 tools/creality/test_convert.py"""
 import pathlib
+import re
 import sys
 import unittest
 
@@ -111,6 +112,117 @@ class Unreadable(unittest.TestCase):
     def test_text_that_reads_as_a_number_is_found(self):
         values = {"printer_variant": "0.4", "retract_speed": 40.0, "notes": "", "printer_model": "ENDER3PRO"}
         self.assertEqual(convert.unreadable(values), ["printer_variant"])
+
+
+def read_profile(path):
+    """The id, the conditions and the values of a profile that convert.py wrote. Not a reader for all of YAML."""
+    values, key = {}, None
+    text = path.read_text()
+    for line in text.partition("\n    values:\n")[2].splitlines():
+        if match := re.fullmatch(r"      (\w+):(?: (.*))?", line):
+            key = match[1]
+            values[key] = match[2] if match[2] is not None else []
+        elif (match := re.fullmatch(r"        - (.*)", line)) and isinstance(values[key], list):
+            values[key].append(match[1])
+        elif isinstance(values.get(key), str):
+            values[key] += "\n" + line.strip()
+    return re.search(r"^id: (.*)$", text, re.M)[1], re.findall(r"^ *- condition: (.*)$", text, re.M), values
+
+
+# From SOURCE, read by hand. A wrong one can harm the printer or spoil every print.
+# name: type, first layer and other layers in degrees C, the same for the bed, fan in %, mm3/s
+FILAMENTS = {
+    "123-3D Jupiter PLA": ("PLA", 205, 200, 60, 60, 100, 15),
+    "3DJAKE ecoPLA": ("PLA", 205, 200, 60, 60, 100, 15),
+    "3DJAKE ecoPLA Matt": ("PLA", 195, 195, 60, 60, 100, 15),
+    "3DJAKE ecoPLA Tough": ("PLA", 215, 215, 60, 60, 100, 15),
+    "AzureFilm PLA": ("PLA", 215, 210, 60, 60, 100, 15),
+    "Creality PLA": ("PLA", 205, 200, 60, 60, 100, 15),
+    "Devil Design PLA": ("PLA", 215, 215, 60, 60, 100, 15),
+    "Devil Design PLA Galaxy": ("PLA", 225, 225, 65, 65, 100, 15),
+    "Devil Design PLA Matt": ("PLA", 205, 205, 60, 60, 100, 15),
+    "Extrudr PLA NX2": ("PLA", 205, 200, 60, 60, 100, 15),
+    "Generic ABS": ("ABS", 245, 245, 90, 90, 0, 11),
+    "Generic PETG": ("PETG", 240, 240, 70, 70, 50, 8),
+    "Generic PLA": ("PLA", 210, 205, 60, 60, 100, 15),
+    "Prusament PETG": ("PETG", 245, 245, 70, 70, 50, 8),
+    "Prusament PLA": ("PLA", 215, 210, 60, 60, 100, 15),
+    "Real Filament PLA": ("PLA", 200, 195, 60, 60, 100, 15),
+    "Velleman PLA": ("PLA", 205, 200, 60, 60, 100, 15),
+    "Verbatim PLA": ("PLA", 210, 205, 60, 60, 100, 15),
+}
+PRINTS = {
+    "0.08 mm SUPERDETAIL": 0.08, "0.10 mm HIGHDETAIL": 0.10, "0.12 mm DETAIL": 0.12, "0.16 mm OPTIMAL": 0.16,
+    "0.20 mm NORMAL": 0.20, "0.24 mm DRAFT": 0.24, "0.28 mm SUPERDRAFT": 0.28,
+}
+
+
+class FinishedFiles(unittest.TestCase):
+    """The files that are packed. Whatever the converter does, these values have to be in them."""
+
+    folder = convert.PRESETS / convert.REPO / convert.VENDOR
+    condition = '((printer.model == "ENDER3PRO") and (tool.nozzle_diameter == 0.4))'
+
+    def read(self, kind):
+        found = {}
+        for path in sorted(self.folder.glob(f"{kind}-*.yaml")):
+            name, conditions, values = read_profile(path)
+            self.assertEqual(conditions, [self.condition], path.name)
+            found[name] = values
+        return found
+
+    def test_the_apps_own_resources_are_left_alone(self):
+        self.assertFalse((pathlib.Path(__file__).parents[2] / "resources" / "presets" / convert.REPO).exists())
+
+    def test_filaments(self):
+        keys = (
+            "first_layer_temperature", "temperature", "first_layer_bed_temperature", "bed_temperature",
+            "max_fan_speed", "filament_max_volumetric_speed",
+        )
+        found = self.read("filament")
+        self.assertEqual(
+            {name: (values["filament_type"], *(float(values[key]) for key in keys)) for name, values in found.items()},
+            {f"{name} @CREALITY": values for name, values in FILAMENTS.items()},
+        )
+        for name, values in found.items():
+            self.assertEqual((float(values["filament_diameter"]), float(values["extrusion_multiplier"])), (1.75, 1), name)
+
+    def test_print_settings(self):
+        found = self.read("print")
+        self.assertEqual(
+            {name: float(values["layer_height"]) for name, values in found.items()},
+            {f"{name} (0.4 mm nozzle) @CREALITY": height for name, height in PRINTS.items()},
+        )
+        wanted = {
+            "first_layer_height": 0.2, "first_layer_speed": 20, "perimeter_speed": 40, "external_perimeter_speed": 25,
+            "infill_speed": 50, "travel_speed": 150, "retract_length": 5, "retract_speed": 60, "extrusion_width": 0.44,
+        }
+        for name, values in found.items():
+            self.assertEqual({key: float(values[key]) for key in wanted}, wanted, name)
+
+    def test_printer(self):
+        (name, values), = self.read("printer").items()
+        self.assertEqual(name, "Creality Ender-3 Pro (0.4 mm nozzle)")
+        self.assertEqual(values["bed_shape"], ["3x3", "228x3", "228x228", "3x228"])
+        self.assertEqual((float(values["max_print_height"]), values["gcode_flavor"]), (250, "marlin"))
+        limits = {
+            "machine_max_feedrate_x": 500, "machine_max_feedrate_y": 500, "machine_max_feedrate_z": 10, "machine_max_feedrate_e": 60,
+            "machine_max_acceleration_x": 500, "machine_max_acceleration_y": 500, "machine_max_acceleration_z": 100,
+            "machine_max_acceleration_e": 5000, "machine_max_acceleration_extruding": 500,
+            "machine_max_jerk_x": 8, "machine_max_jerk_y": 8, "machine_max_jerk_z": 0.4, "machine_max_jerk_e": 5,
+        }
+        self.assertEqual({key: [float(each) for each in values[key]] for key in limits}, {key: [each] for key, each in limits.items()})
+        start = ("M140 S{first_layer_bed_temperature[0]}", "G28", "M190 S{first_layer_bed_temperature[0]}", "M109 S{first_layer_temperature[0]}")
+        places = [values["start_gcode"].find(command) for command in start]
+        self.assertTrue(-1 not in places and places == sorted(places), places)
+        for command in ("M140 S0", "M104 S0", "M107", "M84 X Y E"):
+            self.assertIn(command, values["end_gcode"])
+
+    def test_the_vendor_has_this_printer_and_only_its_nozzle(self):
+        vendor = (self.folder / "vendor.yaml").read_text()
+        self.assertEqual(re.findall(r"^kind: tool\n(?:.*\n)*?id: '(.*)'$", vendor, re.M), ["0.4"])
+        self.assertEqual(set(re.findall(r"nozzle_diameter:\n +default: (.*)", vendor)), {"0.4"})
+        self.assertEqual(re.findall(r"^id: (ENDER.*)$", vendor, re.M), ["ENDER3PRO"])
 
 
 if __name__ == "__main__":
