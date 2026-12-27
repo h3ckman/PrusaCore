@@ -120,13 +120,6 @@ for tool in cmake ninja autoreconf; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool not found (see the top of this script)"
 done
 
-# fail_if_code <folder> <part of a symbol> <what it is>: no library may hold that code.
-fail_if_code() {
-    local found
-    found="$(find "$1" -name '*.a' -exec sh -c 'nm "$1" 2>/dev/null | grep "$2" >/dev/null' sh {} "$2" \; -print)"
-    [[ -z "$found" ]] || fail "these libraries hold code of $3:"$'\n'"$found"
-}
-
 # Joins the dependencies and the core into one folder, and checks it.
 make_package() {
     local prefix="$1" core="$2" package="$3"
@@ -143,10 +136,7 @@ make_package() {
     # It has Apple's names, but for the Mac's.
     "$PROJECT_DIR/tools/check_platform.sh" "${SDK/macosx/macos}" "$MIN_OS" "$package"
     "$PROJECT_DIR/tools/check_paths.sh" "$package" "$PROJECT_DIR" "$BUILD_ROOT"
-    # igl/ply.h has terms of its own: "do not sell the software".
-    fail_if_code "$package" 3igl3ply "igl::ply"
-    # Its source, https://www.lemoda.net/c/write-png/, says "All rights reserved".
-    fail_if_code "$package" write_rgb_or_gray_to_file "PrusaSlicer's PNG writer"
+    "$PROJECT_DIR/tools/check_contents.sh" "$package"
 }
 
 for slice in $SLICES; do

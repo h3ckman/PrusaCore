@@ -15,8 +15,8 @@ set(_core_packages
     prusa_fdm_mixer
     # Text, data and logs
     fmt spdlog expected magic_enum json ryml
-    # Internal checks
-    LibAssert cpptrace libdwarf
+    # Internal checks. No libdwarf: see +cpptrace/cpptrace.cmake.
+    LibAssert cpptrace
 )
 
 set(${PROJECT_NAME}_SELECT_ALL OFF CACHE BOOL "Choose all external projects to be built." FORCE)
