@@ -1,0 +1,7 @@
+Code of Math-PlanePath (https://metacpan.org/dist/Math-PlanePath) in PrusaSlicer: the Hilbert
+curve in src/libslic3r/src/libslic3r/Fill/FillPlanePath.cpp.
+
+Copyright 2010, 2011, 2012, 2013, 2014, 2015 Kevin Ryde
+
+Released under the terms of the GNU General Public License, version 3 or later.
+The GNU General Public License, version 3, is in GMP/COPYINGv3.

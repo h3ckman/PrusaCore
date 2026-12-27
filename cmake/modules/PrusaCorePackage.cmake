@@ -104,3 +104,7 @@ install(DIRECTORY resources/presets/prusa-research-fff resources/presets/prusaco
     DESTINATION ${_core_data}/presets PATTERN "assets" EXCLUDE)
 
 install(FILES LICENSE AUTHORS.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/PrusaSlicer)
+# For bundled_deps/ without a license file, and for other people's code in PrusaSlicer's files.
+install(DIRECTORY licenses/ DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses FILES_MATCHING PATTERN "*.txt")
+install(FILES bundled_deps/miniz/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/miniz)
+install(FILES bundled_deps/agg/agg/copying DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/agg)

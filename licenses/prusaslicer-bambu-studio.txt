@@ -1,0 +1,8 @@
+Code of Bambu Studio (https://github.com/bambulab/BambuStudio) in PrusaSlicer:
+src/libslic3r/src/libslic3r/GCode/ConflictChecker.cpp and .hpp.
+
+Copyright (c) BambuStudio 2023 manch1n @manch1n
+Bambu Lab
+
+Released under the terms of the GNU Affero General Public License, version 3.
+The GNU Affero General Public License, version 3, is in PrusaSlicer/LICENSE.

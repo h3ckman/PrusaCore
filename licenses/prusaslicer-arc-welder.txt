@@ -1,0 +1,7 @@
+Code of Arc Welder (https://github.com/FormerLurker/ArcWelderLib) in PrusaSlicer:
+src/libslic3r/src/libslic3r/Geometry/ArcWelder.cpp.
+
+Copyright(C) 2021 - Brad Hochgesang
+
+Released under the terms of the GNU Affero General Public License, version 3 or later.
+The GNU Affero General Public License, version 3, is in PrusaSlicer/LICENSE.
