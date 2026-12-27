@@ -52,7 +52,7 @@ links_in_xcode() {
     fi
     for config in Debug Release; do
         if ! cmake --build "$build" --config $config > "$log" 2>&1; then
-            echo "FAILED: an Xcode project doesn't link for $config: $(tail -20 "$log")"
+            echo "FAILED: an Xcode project doesn't link for $config: $(grep -m 5 error: "$log" || tail -20 "$log")"
             return
         fi
     done
@@ -145,6 +145,10 @@ GMP|xcode|-DGMP_LIBRARY_RELEASE=@/lib/libgmp.a
 MPFR|xcode|-DMPFR_LIBRARIES=@/lib/libmpfr.a
 PNG|xcode|-DPNG_LIBRARY_DEBUG=@/lib/libpng.a
 PNG|xcode|-DPNG_LIBRARY_RELEASE=@/lib/libpng.a
+Blosc|xcode|-DBlosc_LIBRARY_DEBUG=@/lib/libblosc.a
+Blosc|xcode|-DBlosc_LIBRARY_RELEASE=@/lib/libblosc.a
+OpenVDB|xcode|-DOpenVDB_openvdb_LIBRARY_DEBUG=@/lib/libopenvdb.a
+OpenVDB|xcode|-DOpenVDB_openvdb_LIBRARY=@/lib/libopenvdb.a
 LIST
 }
 # lane <which cases> [<lanes> <this lane>]: every <lanes>th of the cases, one after the other.
