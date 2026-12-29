@@ -87,10 +87,17 @@ public:
     /**
      * @brief Whether slice() reports a preview of the toolpaths before it generates the G-code.
      *
-     * FDM only. If true, slice() calls IProcessCallbacks::on_fdm_result twice: with the preview,
-     * which has moves but no G-code, and then with the G-code. If false, the preview isn't
-     * generated and slice() reports only the G-code. The G-code is the same either way.
-     * Set it before slice().
+     * FDM only. A slice() that runs to the end, without slice_until_step, calls
+     * IProcessCallbacks::on_fdm_result twice if this is true: with the preview, which has moves
+     * but no G-code, and then with the G-code. If it is false, the preview isn't generated, and
+     * there is one call, with the G-code. The preview doesn't change the G-code.
+     *
+     * update() calls on_fdm_result too. After a slice() with the preview, it may report what is
+     * still valid of it. Without a preview, it reports an empty result whenever it returns
+     * anything but ApplyStatus::Unchanged.
+     *
+     * A change takes effect at the next slice(), which drops an earlier preview if this is false.
+     * Don't change it while slice() runs.
      */
     bool preview_before_gcode{true};
 };
