@@ -1741,8 +1741,13 @@ void Print::slice(
     );
     this->process();
 
-    m_pre_preview = std::make_unique<Biz::Slicing::PrePreview>(*this);
-    m_on_fdm_result(m_pre_preview->generate_result());
+    if (preview_before_gcode) {
+        m_pre_preview = std::make_unique<Biz::Slicing::PrePreview>(*this);
+        m_on_fdm_result(m_pre_preview->generate_result());
+    } else {
+        // Don't let update() report the preview of an earlier slice.
+        m_pre_preview.reset();
+    }
     Biz::libpgcode::ProcessorResult result{this->process_gcode()};
     result.contained_in_bed = check_result(result, config(), append_warning_callback);
 
