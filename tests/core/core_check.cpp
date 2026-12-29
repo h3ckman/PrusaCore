@@ -201,15 +201,18 @@ public:
         if (std::holds_alternative<Slicing::ApplyStatus::Empty>(updated.status)) throw std::runtime_error("nothing to slice");
     }
 
-    void slice()
+    void slice(std::optional<Slicing::SliceUntilStep> until = std::nullopt)
     {
         NoPictures pictures;
         try {
-            print->slice(m_id, pictures, std::nullopt);
+            print->slice(m_id, pictures, until);
         } catch (const Slicing::Exception& error) {
             throw std::runtime_error("slicing failed: " + App::to_display_string(error.error().code));
         }
     }
+
+    // Slices only the first cube, and only into layers.
+    void slice_into_layers() { slice(Slicing::SliceUntilStep{FDMPrintObjectStep::posSlice, m_model.objects.front()->id()}); }
 
     Callbacks callbacks;
     std::unique_ptr<Slicing::IPrint> print;
@@ -297,6 +300,18 @@ int check_preview(const Preset::SelectedPreset& selected)
             same ? "ok" : "FAILED", plate, with.size(), different.size());
         for (size_t i = 0; i < different.size() && i < 10; ++i) std::printf("  %s\n", different[i].c_str());
     };
+    const auto expect_cancel = [&](const char* when) {
+        bool canceled = false;
+        try {
+            cube.slice();
+        } catch (const Slicing::CanceledException&) {
+            canceled = true;
+        }
+        if (!canceled) std::printf("FAILED: %s doesn't cancel\n", when);
+        passed = passed && canceled;
+        expect(when, {});
+        stop->store(false);
+    };
 
     cube.update();
     expect("a new plate", {"empty"});
@@ -322,18 +337,8 @@ int check_preview(const Preset::SelectedPreset& selected)
     cube.print->progress_callback = [&](const Slicing::Progress& progress) {
         if (progress.progress_info == Slicing::ProgressInfo::GeneratingGCode) stop->store(true);
     };
-    bool canceled = false;
-    try {
-        cube.slice();
-    } catch (const Slicing::CanceledException&) {
-        canceled = true;
-    }
-    if (!canceled) std::printf("FAILED: a stop right before the G-code doesn't cancel\n");
-    passed = passed && canceled;
-    expect("a stop right before the G-code", {});
-
+    expect_cancel("a stop right before the G-code");
     cube.print->progress_callback = [](const Slicing::Progress&) {};
-    stop->store(false);
     cube.slice();
     expect("a slice after the stop", {"G-code"});
     const std::string two_without = gcode();
@@ -343,6 +348,24 @@ int check_preview(const Preset::SelectedPreset& selected)
     expect("a slice with the preview again", {"preview", "G-code"});
     expect_same_gcode("two cubes", gcode(), two_without);
     if (different_lines(one_with, two_without).empty()) throw std::runtime_error("the comparison doesn't see a second cube");
+
+    // Without the preview, a slice drops an earlier one, even if it doesn't get to the G-code.
+    cube.print->preview_before_gcode = false;
+    stop->store(true);
+    expect_cancel("a stop at the start");
+    cube.add_cube(80);
+    cube.update();
+    expect("an update with a third cube, after that stop", {"empty"});
+
+    cube.print->preview_before_gcode = true;
+    cube.slice();
+    expect("a slice with the preview once more", {"preview", "G-code"});
+    cube.print->preview_before_gcode = false;
+    cube.slice_into_layers();
+    expect("a slice of one cube into layers", {});
+    cube.add_cube(-40);
+    cube.update();
+    expect("an update with a fourth cube, after that slice", {"empty"});
     return passed ? 0 : 1;
 }
 
