@@ -1695,6 +1695,11 @@ void Print::slice(
     const std::optional<SliceUntilStep> slice_until_step
 )
 {
+    if (!preview_before_gcode) {
+        // Don't let update() report the preview of an earlier slice, however this one ends.
+        m_pre_preview.reset();
+    }
+
     if (this->is_step_done(psGCodeExport)) {
         // This is a special case. Print::slice is not in most cases called when
         // GCodeExport is finished, but in a special case of invalid
@@ -1744,9 +1749,6 @@ void Print::slice(
     if (preview_before_gcode) {
         m_pre_preview = std::make_unique<Biz::Slicing::PrePreview>(*this);
         m_on_fdm_result(m_pre_preview->generate_result());
-    } else {
-        // Don't let update() report the preview of an earlier slice.
-        m_pre_preview.reset();
     }
     Biz::libpgcode::ProcessorResult result{this->process_gcode()};
     result.contained_in_bed = check_result(result, config(), append_warning_callback);
