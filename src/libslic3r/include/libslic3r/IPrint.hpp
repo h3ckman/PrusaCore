@@ -84,6 +84,15 @@ public:
     std::function<void(Biz::Slicing::Progress)> progress_callback{[](Biz::Slicing::Progress) {}};
     std::function<void(Biz::Slicing::Warning)> append_warning_callback{
         [](Biz::Slicing::Warning) {}};
+    /**
+     * @brief Whether slice() reports a preview of the toolpaths before it generates the G-code.
+     *
+     * FDM only. If true, slice() calls IProcessCallbacks::on_fdm_result twice: with the preview,
+     * which has moves but no G-code, and then with the G-code. If false, the preview isn't
+     * generated and slice() reports only the G-code. The G-code is the same either way.
+     * Set it before slice().
+     */
+    bool preview_before_gcode{true};
 };
 
 struct ValidationResult
