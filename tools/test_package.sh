@@ -9,6 +9,7 @@
 # - An Xcode project finds it, and links for Debug and for Release. A package for iOS, which the
 #   second argument names, can't run here, so these two are all for it.
 # - Builds tests/core against it, and slices a cube for each vendor.
+# - A program gets the preview before the G-code, or only the G-code if it switches that off.
 # - A failed check inside the core reaches the program's handler, with its message.
 # - A call of PrusaSlicer's PNG writer, which the core is built without, doesn't compile.
 # - find_package(PrusaCore) has to stop when a library of the package comes from outside it,
@@ -183,6 +184,7 @@ slice() {
 }
 slice "Prusa CORE One & One+ 0.4" "0.20mm SPEED" "Prusament PLA"
 slice "Creality Ender-3 Pro 0.4" "0.20 mm NORMAL (0.4 mm nozzle)" "Creality PLA"
+"$work/build/core_check" preview "$presets" "Prusa CORE One & One+ 0.4" "0.20mm SPEED" "Prusament PLA"
 
 if "$work/build/core_check" fail > "$work/log" 2>&1; then
     echo "ok: a failed check inside the core reaches the handler with its message"

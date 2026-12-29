@@ -6,9 +6,12 @@
 //   core_check list <presets folder>
 //   core_check settings <presets folder> <printer> [<print setting> [<filament>]]
 //   core_check slice <presets folder> <printer> <print setting> <filament> <file.gcode>
+//   core_check preview <presets folder> <printer> <print setting> <filament>
 //   core_check fail
 //
-// "fail" makes one of the core's own checks fail, and prints what the program's handler gets.
+// "preview" slices a cube several times, and checks which results a program gets with the preview
+// before the G-code and without it. "fail" makes one of the core's own checks fail, and prints
+// what the program's handler gets.
 // Names are the ones that "list" and "settings" print. Exits with 1 on any error.
 #include "Slic3r/App/DisplayStrings.hpp"
 #include "Slic3r/Assert.hpp"
@@ -29,6 +32,7 @@
 #include "Slic3r/Domain/ModelObject.hpp"
 #include "Slic3r/Domain/Preset/SelectedPreset.hpp"
 #include "Slic3r/Domain/Project.hpp"
+#include "libslic3r/CanceledException.hpp"
 #include "libslic3r/InitPrint.hpp"
 
 #include <cstdio>
@@ -125,13 +129,18 @@ void print_settings(const char* title, const Domain::ConfigBox& box)
     for (const Domain::ConfigItem& item : box.overrides.overridden_items()) line(item, "override ");
 }
 
-// Keeps the result. A program would also pass on the progress.
+// Keeps the last result, and what each one held. A program would also pass on the progress.
 class Callbacks : public Slicing::IProcessCallbacks
 {
 public:
     std::optional<Slicing::FDMResult> result;
+    std::vector<std::string> kinds;
 
-    void on_fdm_result(Slicing::FDMResult&& value, Domain::SlicingId) override { result = std::move(value); }
+    void on_fdm_result(Slicing::FDMResult&& value, Domain::SlicingId) override
+    {
+        kinds.push_back(!value.const_gcode()->empty() ? "G-code" : !value.const_moves()->empty() ? "preview" : "empty");
+        result = std::move(value);
+    }
     void on_sla_result(const Domain::SlicingId&, Slicing::SLAResult&&) override {}
     void on_sla_object(const Domain::SlicingId&, Slicing::Sla::Object&&) override {}
     void on_status(const Slicing::StatusUpdate, Domain::SlicingId) override {}
@@ -152,61 +161,158 @@ public:
     void handle_enqueued_requests() override {}
 };
 
+// A print with a cube in the middle of the plate.
+class CubePrint
+{
+public:
+    explicit CubePrint(const Preset::SelectedPreset& selected) :
+        m_selected(selected), m_config(selected.config()), m_metadata(selected.metadata()), m_bed(bed_of(selected)), m_plate(m_bed)
+    {
+        add_cube(0);
+        print = Slicing::init_print(selected.hw_config.technology, callbacks, m_id);
+        print->append_warning_callback = [](const Slicing::Warning& warning) {
+            std::printf("warning: %s\n", App::to_display_string(warning, Domain::Project{}).c_str());
+        };
+    }
+
+    // Adds a cube, that far to the right of the middle.
+    void add_cube(double x)
+    {
+        auto* object = Biz::Algorithms::Model::add_object(&m_model, "cube", "", Biz::Algorithms::TriangleMesh::make_cube(20, 20, 20));
+        Biz::Algorithms::ModelObject::center_around_origin(*object);
+        auto* instance = object->add_instance();
+        instance->set_offset(Domain::Vec3d(m_bed.center().x() + x, m_bed.center().y(), 0));
+        Biz::Algorithms::ModelObject::ensure_on_bed(*object);
+        m_plate.model_instances.push_back(instance);
+    }
+
+    void update()
+    {
+        const auto updated = print->update(m_model, m_config, m_plate, m_metadata, [this](const auto&) {
+            return Slicing::SerializedConfig{.json = "{}", .ini = Biz::serialize_as_legacy_config(m_config, m_selected.hw_config)};
+        });
+        // update() returns its errors, and slice() doesn't look at them.
+        if (const auto* invalid = std::get_if<Slicing::ApplyStatus::InvalidData>(&updated.status)) {
+            std::string text = "the settings can't be sliced:";
+            for (const auto& error : invalid->errors) text += " " + App::to_display_string(error.code);
+            throw std::runtime_error(text);
+        }
+        if (std::holds_alternative<Slicing::ApplyStatus::Empty>(updated.status)) throw std::runtime_error("nothing to slice");
+    }
+
+    void slice()
+    {
+        NoPictures pictures;
+        try {
+            print->slice(m_id, pictures, std::nullopt);
+        } catch (const Slicing::Exception& error) {
+            throw std::runtime_error("slicing failed: " + App::to_display_string(error.error().code));
+        }
+    }
+
+    Callbacks callbacks;
+    std::unique_ptr<Slicing::IPrint> print;
+
+private:
+    static Domain::Bed bed_of(const Preset::SelectedPreset& selected)
+    {
+        const auto& printer = std::get<Domain::PrinterSettings>(selected.printer.values);
+        const auto outline = printer.items.opt("bed_shape").get<Domain::Vec2ds>();
+        return Domain::Bed::create({
+            .type = Biz::Algorithms::Bed::detect_bed_type_from_contour(outline),
+            .contour = outline,
+            .contour_mesh = Biz::Algorithms::Bed::bed_contour_as_its(outline),
+            .max_print_height = float(printer.items.opt("max_print_height").get<double>()),
+        });
+    }
+
+    const Preset::SelectedPreset& m_selected;
+    const Domain::ConfigPack m_config;
+    const Preset::SelectedPresetMetadata m_metadata;
+    const Domain::Bed m_bed;
+    Domain::Model m_model;
+    Domain::BedInstance m_plate;
+    const Domain::SlicingId m_id{1, 1};
+};
+
 void slice_cube(const Preset::SelectedPreset& selected, const std::string& path)
 {
-    const auto config = selected.config();
-    const auto metadata = selected.metadata();
-    const auto& printer = std::get<Domain::PrinterSettings>(selected.printer.values);
+    CubePrint cube(selected);
+    cube.print->preview_before_gcode = false;
+    cube.update();
+    cube.slice();
+    if (!cube.callbacks.result) throw std::runtime_error("slicing gave no result");
 
-    const auto outline = printer.items.opt("bed_shape").get<Domain::Vec2ds>();
-    const auto bed = Domain::Bed::create({
-        .type = Biz::Algorithms::Bed::detect_bed_type_from_contour(outline),
-        .contour = outline,
-        .contour_mesh = Biz::Algorithms::Bed::bed_contour_as_its(outline),
-        .max_print_height = float(printer.items.opt("max_print_height").get<double>()),
-    });
-
-    Domain::Model model;
-    auto* object = Biz::Algorithms::Model::add_object(&model, "cube", "", Biz::Algorithms::TriangleMesh::make_cube(20, 20, 20));
-    Biz::Algorithms::ModelObject::center_around_origin(*object);
-    auto* instance = object->add_instance();
-    instance->set_offset(Domain::Vec3d(bed.center().x(), bed.center().y(), 0));
-    Biz::Algorithms::ModelObject::ensure_on_bed(*object);
-    Domain::BedInstance plate(bed);
-    plate.model_instances.push_back(instance);
-
-    const Domain::SlicingId id{1, 1};
-    Callbacks callbacks;
-    const auto print = Slicing::init_print(selected.hw_config.technology, callbacks, id);
-    print->append_warning_callback = [](const Slicing::Warning& warning) {
-        std::printf("warning: %s\n", App::to_display_string(warning, Domain::Project{}).c_str());
-    };
-
-    const auto updated = print->update(model, config, plate, metadata, [&](const auto&) {
-        return Slicing::SerializedConfig{.json = "{}", .ini = Biz::serialize_as_legacy_config(config, selected.hw_config)};
-    });
-    // update() returns its errors, and slice() doesn't look at them.
-    if (const auto* invalid = std::get_if<Slicing::ApplyStatus::InvalidData>(&updated.status)) {
-        std::string text = "the settings can't be sliced:";
-        for (const auto& error : invalid->errors) text += " " + App::to_display_string(error.code);
-        throw std::runtime_error(text);
-    }
-    if (std::holds_alternative<Slicing::ApplyStatus::Empty>(updated.status)) throw std::runtime_error("nothing to slice");
-
-    NoPictures pictures;
-    try {
-        print->slice(id, pictures, std::nullopt);
-    } catch (const Slicing::Exception& error) {
-        throw std::runtime_error("slicing failed: " + App::to_display_string(error.error().code));
-    }
-    if (!callbacks.result) throw std::runtime_error("slicing gave no result");
-
-    const std::string& gcode = callbacks.result->const_gcode()->str();
+    const auto lines = cube.callbacks.result->const_gcode();
+    const std::string& gcode = lines->str();
     std::ofstream file(path, std::ios::binary);
     file << gcode;
     file.close();
     if (!file) throw std::runtime_error("can't write " + path);
-    std::printf("%s: %zu bytes, %zu lines\n", path.c_str(), gcode.size(), callbacks.result->const_gcode()->size());
+    std::printf("%s: %zu bytes, %zu lines\n", path.c_str(), gcode.size(), lines->size());
+}
+
+// Which results a program gets, slice after slice with the same print.
+int check_preview(const Preset::SelectedPreset& selected)
+{
+    // The print keeps a pointer to it.
+    Biz::JThread::StopSource stop = std::make_unique<std::atomic<bool>>(false);
+    CubePrint cube(selected);
+    bool passed = true;
+    const auto expect = [&](const char* when, const std::vector<std::string>& kinds) {
+        const auto text = [](const std::vector<std::string>& list) {
+            std::string joined;
+            for (const auto& each : list) joined += (joined.empty() ? "" : ", ") + each;
+            return joined.empty() ? std::string("nothing") : joined;
+        };
+        const bool same = cube.callbacks.kinds == kinds;
+        passed = passed && same;
+        const std::string expected = same ? "" : ", expected " + text(kinds);
+        std::printf("%s: %s gives %s%s\n", same ? "ok" : "FAILED", when, text(cube.callbacks.kinds).c_str(), expected.c_str());
+        cube.callbacks.kinds.clear();
+    };
+
+    cube.update();
+    expect("a new plate", {"empty"});
+    cube.slice();
+    expect("a slice, by default", {"preview", "G-code"});
+
+    cube.print->preview_before_gcode = false;
+    cube.slice();
+    expect("a slice without the preview", {"G-code"});
+    cube.slice();
+    expect("the same slice again", {"G-code"});
+    cube.update();
+    expect("an update without a change", {});
+    // The preview of the first slice would still fit the first cube.
+    cube.add_cube(40);
+    cube.update();
+    expect("an update with a second cube", {"empty"});
+
+    // The last progress before the G-code. Nothing else runs between it and the export.
+    cube.print->stop_token = Biz::JThread::StopToken(stop);
+    cube.print->progress_callback = [&](const Slicing::Progress& progress) {
+        if (progress.progress_info == Slicing::ProgressInfo::GeneratingGCode) stop->store(true);
+    };
+    bool canceled = false;
+    try {
+        cube.slice();
+    } catch (const Slicing::CanceledException&) {
+        canceled = true;
+    }
+    if (!canceled) std::printf("FAILED: a stop right before the G-code doesn't cancel\n");
+    passed = passed && canceled;
+    expect("a stop right before the G-code", {});
+
+    cube.print->progress_callback = [](const Slicing::Progress&) {};
+    stop->store(false);
+    cube.slice();
+    expect("a slice after the stop", {"G-code"});
+
+    cube.print->preview_before_gcode = true;
+    cube.slice();
+    expect("a slice with the preview again", {"preview", "G-code"});
+    return passed ? 0 : 1;
 }
 
 // A failed check inside the core ends the program, unless the program's own handler does something
@@ -236,10 +342,12 @@ int run(const std::vector<std::string>& args)
     const bool list = command == "list" && args.size() == 2;
     const bool settings = command == "settings" && args.size() >= 3 && args.size() <= 5;
     const bool slice = command == "slice" && args.size() == 6;
-    if (!list && !settings && !slice) {
+    const bool preview = command == "preview" && args.size() == 5;
+    if (!list && !settings && !slice && !preview) {
         std::fprintf(stderr, "usage: core_check list <presets>\n"
             "       core_check settings <presets> <printer> [<print setting> [<filament>]]\n"
             "       core_check slice <presets> <printer> <print setting> <filament> <file.gcode>\n"
+            "       core_check preview <presets> <printer> <print setting> <filament>\n"
             "       core_check fail\n");
         return 2;
     }
@@ -293,6 +401,7 @@ int run(const std::vector<std::string>& args)
         print_settings("filament", selected.materials.front().config_box());
         return 0;
     }
+    if (preview) return check_preview(selected);
     slice_cube(selected, args[5]);
     return 0;
 }
